@@ -389,6 +389,7 @@ tr:hover td{background:#f5f8fb}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span>Gestão</span>
       </button>
+      <button type="button" class="nav-item" data-page="recovery" title="Recuperação de contas" aria-label="Recuperação de contas" onclick="goPage('recovery')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Recuperação de contas</span></button>
     </nav>
     <div class="sidebar-footer">
       <div class="user-card">
@@ -728,6 +729,10 @@ tr:hover td{background:#f5f8fb}
         </div>
       </div>
 
+      <div class="page" id="page-recovery">
+        <div class="table-hdr"><div class="table-title">Pedidos de recuperação</div><button class="refresh-btn secondary-btn" onclick="renderRecoveryRequests()">Actualizar pedidos</button></div>
+        <div id="recovery-list" style="margin-top:12px" aria-live="polite"></div>
+      </div>
     </main><!-- /content -->
   </div><!-- /main -->
 </div><!-- /app -->
@@ -994,7 +999,7 @@ const pageTitles = {
   overview:'Visão Geral', revenue:'Receitas da Frota',
   commissions:'Comissões YelaPay+', drivers:'Motoristas',
   vehicles:'Veículos da Frota', routes:'Rotas', settlements:'Liquidações',
-  alerts:'Alertas Operacionais', management:'Gestão de Motoristas'
+  recovery:'Recuperação de contas', alerts:'Alertas Operacionais', management:'Gestão de Motoristas'
 };
 
 function goPage(id){
@@ -1048,6 +1053,7 @@ function renderPage(id){
   else if(id==='settlements') renderSettlements(txns);
   else if(id==='alerts') renderAlerts();
   else if(id==='management') renderManagement();
+  else if(id==='recovery') renderRecoveryRequests();
 }
 
 // ── VISÃO GERAL ──────────────────────────────────────────────
@@ -1481,18 +1487,69 @@ async function toggleDriverStatus(action){
   showNotification(action==='activate'?`✓ ${currentDriverDetail.name} activado`:`⊘ ${currentDriverDetail.name} suspenso`);
 }
 
-// Define um PIN temporário na API e mostra-o ao admin para o comunicar ao motorista.
-// (Ainda não há envio de SMS — por isso não dizemos que foi enviado.)
-async function resetDriverPIN(){
-  const d=currentDriverDetail;
-  if(!d)return;
-  if(!d.fromApi){ showNotification('Motorista de demonstração — sem conta real'); return; }
-  if(!confirm(`Gerar um PIN temporário para ${esc(d.name)}?\nO PIN actual deixa de funcionar.`))return;
-  const pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6,'0');
-  const r = await api('/users/'+d.id,{method:'PATCH',body:{pin}});
-  if(!r.ok){ alert('❌ Não foi possível alterar o PIN: '+(r.data?.error||r.status)); return; }
-  alert(`🔑 Novo PIN de ${esc(d.name)}: ${pin}\n\nComunica-o ao motorista por um canal seguro e pede-lhe para o mudar em Perfil → Alterar PIN.`);
-  closeDriverModal();
+
+async function renderRecoveryRequests(){
+  const target=document.getElementById('recovery-list');
+  target.textContent='A carregar pedidos…';
+  try{
+    const [requests,accounts]=await Promise.all([api('/admin/recovery/requests'),api('/users')]);
+    if(!requests.ok||!accounts.ok)throw Error();
+    target.replaceChildren();
+    if(!requests.data.length){target.textContent='Ainda não existem pedidos de recuperação.';return;}
+    for(const request of requests.data){
+      const entry=document.createElement('details');
+      entry.className='card';
+      entry.style.marginBottom='12px';
+      const labels={pending:'Em análise',needs_info:'A aguardar elementos',approved:'Aprovado',rejected:'Recusado'};
+      const summary=document.createElement('summary');
+      summary.textContent='YP-REC-'+request.id+' · '+labels[request.status]+' · '+(request.reason==='lost_phone'?'Número antigo perdido':'Código perdido');
+      entry.append(summary);
+      const detail=document.createElement('p');
+      detail.style.marginBlock='12px';
+      detail.textContent='Número antigo '+(request.phone||'não indicado')+' · Contacto indicado '+request.contact;
+      entry.append(detail);
+      if(request.note){
+        const reason=document.createElement('p');reason.textContent='Último fundamento: '+request.note;entry.append(reason);
+      }
+      if(['pending','needs_info'].includes(request.status)){
+        const form=document.createElement('form');
+        form.innerHTML='<p style="margin:10px 0">Confirme a identidade com registos anteriores ou por um meio independente do novo contacto.</p>'+
+          '<label>Conta identificada <select name="account" class="filter-select"><option value="">Seleccione uma conta</option></select></label>'+
+          '<label style="display:block;margin-top:12px"><input type="checkbox" name="accountVerified"> Identifiquei a conta nos registos.</label>'+
+          '<label style="display:block;margin-top:8px"><input type="checkbox" name="identityVerified"> Confirmei a titularidade de forma independente.</label>'+
+          '<label style="display:block;margin-top:8px"><input type="checkbox" name="deliveryVerified"> Confirmei o canal seguro de entrega.</label>'+
+          '<label style="display:block;margin-top:12px">Fundamento da decisão <textarea class="search-input" name="note" maxlength="1000" required style="display:block;width:100%;margin:6px 0 12px"></textarea></label>'+
+          '<div class="mgmt-actions" style="flex-wrap:wrap"><button class="mgmt-btn mgmt-activate" value="approved">Aprovar recuperação</button><button class="mgmt-btn mgmt-view" value="needs_info">Pedir elementos</button><button class="mgmt-btn mgmt-suspend" value="rejected">Recusar pedido</button></div><p role="status" style="margin-top:10px;overflow-wrap:anywhere"></p>';
+        const select=form.elements.namedItem('account');
+        for(const account of accounts.data.filter(u=>['passenger','driver'].includes(u.role)&&u.status==='active')){
+          if(!request.phone||account.phone===request.phone)select.add(new Option('#'+account.id+' · '+account.name+' · '+account.phone,account.id));
+        }
+        form.onsubmit=async event=>{
+          event.preventDefault();
+          const decision=event.submitter.value, fields=new FormData(form),status=form.querySelector('[role=status]');
+          const body={decision,userId:Number(fields.get('account')),note:fields.get('note'),
+            accountVerified:fields.has('accountVerified'),identityVerified:fields.has('identityVerified'),deliveryVerified:fields.has('deliveryVerified')};
+          const approval=decision==='approved';
+          if(approval&&(!body.userId||!body.accountVerified||!body.identityVerified||!body.deliveryVerified)){
+            status.textContent='Seleccione a conta e complete as verificações.';return;
+          }
+          const buttons=[...form.querySelectorAll('button')];
+          buttons.forEach(btn=>btn.disabled=true);
+          let saved=false;
+          try{
+            const reply=await api('/admin/recovery/requests/'+request.id+'/review',{method:'POST',body});
+            if(!reply.ok){status.textContent=reply.data?.error||'Não foi possível registar a decisão.';return;}
+            saved=true;
+            summary.textContent='YP-REC-'+request.id+' · '+labels[reply.data.status];
+            status.textContent=reply.data.code?'Código de uso único (30 minutos): '+reply.data.code+'. Entregue-o apenas pelo canal verificado.':decision==='needs_info'?'Estado registado. Contacte a pessoa pelo canal de apoio para solicitar os elementos.':'Pedido encerrado.';
+          }catch{status.textContent='Sem ligação. Actualize a lista antes de tentar novamente.';}
+          finally{if(!saved)buttons.forEach(btn=>btn.disabled=false);}
+        };
+        entry.append(form);
+      }
+      target.append(entry);
+    }
+  }catch{target.textContent=DEMO?'Os pedidos de recuperação estão disponíveis no painel real.':'Não foi possível carregar os pedidos. Tente novamente.';}
 }
 
 // ── EXPORTAÇÃO ────────────────────────────────────────────────
@@ -1679,7 +1736,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     <div style="display:flex;gap:8px;">
       <button class="mgmt-btn mgmt-activate" id="dm-btn-activate" onclick="toggleDriverStatus('activate')" style="flex:1;padding:12px;">✓ Activar</button>
       <button class="mgmt-btn mgmt-suspend" id="dm-btn-suspend" onclick="toggleDriverStatus('suspend')" style="flex:1;padding:12px;">⊘ Suspender</button>
-      <button class="mgmt-btn mgmt-reset" onclick="resetDriverPIN()" style="flex:1;padding:12px;">🔑 Reset PIN</button>
+      <button class="mgmt-btn mgmt-reset" onclick="closeDriverModal();goPage('recovery')" style="flex:1;padding:12px;">Recuperação de conta</button>
     </div>
   </div>
 </div>

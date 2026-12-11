@@ -8,7 +8,7 @@ export const api = () => request(app);
 
 export async function resetDb(): Promise<void> {
   await db.execute(sql`
-    TRUNCATE trip_payments, trips, ride_transactions, transactions, vehicles, routes, wallets, users
+    TRUNCATE recovery_limits, recovery_requests, trip_payments, trips, ride_transactions, transactions, vehicles, routes, wallets, users
     RESTART IDENTITY CASCADE
   `);
 }

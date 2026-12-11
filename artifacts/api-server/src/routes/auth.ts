@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db, usersTable, walletsTable } from "@workspace/db";
 import { LoginBody, RegisterBody, SetPinBody, SetupPinBody } from "@workspace/api-zod";
 import { signToken, hashPin, verifyPin } from "../lib/auth";
@@ -52,7 +52,7 @@ router.post("/auth/login", async (req, res): Promise<void> => {
     return;
   }
 
-  const token = signToken({ userId: user.id, role: user.role });
+  const token = signToken({ userId: user.id, role: user.role, sessionVersion: user.sessionVersion });
   res.json({ token, user: stripPin(user) });
 });
 
@@ -89,7 +89,7 @@ router.post("/auth/register", async (req, res): Promise<void> => {
     throw err;
   }
 
-  const token = signToken({ userId: user.id, role: user.role });
+  const token = signToken({ userId: user.id, role: user.role, sessionVersion: user.sessionVersion });
   res.status(201).json({ token, user: stripPin(user) });
 });
 
@@ -131,10 +131,12 @@ router.post("/auth/setup-pin", async (req, res): Promise<void> => {
   const [updated] = await db
     .update(usersTable)
     .set({ pin: hashedPin })
-    .where(eq(usersTable.id, user.id))
+    .where(and(eq(usersTable.id, user.id), eq(usersTable.status, "active"), isNull(usersTable.pin)))
     .returning();
 
-  const token = signToken({ userId: updated.id, role: updated.role });
+  if (!updated) { res.status(409).json({ error: "Account changed. Sign in again." }); return; }
+
+  const token = signToken({ userId: updated.id, role: updated.role, sessionVersion: updated.sessionVersion });
   res.json({ token, user: stripPin(updated) });
 });
 
@@ -192,8 +194,10 @@ router.post("/auth/set-pin", requireAuth, async (req, res): Promise<void> => {
   const [updated] = await db
     .update(usersTable)
     .set({ pin: hashedPin })
-    .where(eq(usersTable.id, req.user!.userId))
+    .where(and(eq(usersTable.id, user.id), eq(usersTable.status, "active"), eq(usersTable.pin, user.pin)))
     .returning();
+
+  if (!updated) { res.status(409).json({ error: "Account changed. Sign in again." }); return; }
 
   res.json(stripPin(updated));
 });

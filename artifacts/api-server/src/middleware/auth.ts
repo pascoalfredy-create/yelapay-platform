@@ -26,20 +26,20 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     return;
   }
 
-  let userId: number;
+  let claims: ReturnType<typeof verifyToken>;
   try {
-    userId = verifyToken(header.slice(7)).userId;
+    claims = verifyToken(header.slice(7));
   } catch {
     res.status(401).json({ error: "Invalid or expired token" });
     return;
   }
 
   const [user] = await db
-    .select({ id: usersTable.id, role: usersTable.role, status: usersTable.status })
+    .select({ id: usersTable.id, role: usersTable.role, status: usersTable.status, sessionVersion: usersTable.sessionVersion })
     .from(usersTable)
-    .where(eq(usersTable.id, userId));
+    .where(eq(usersTable.id, claims.userId));
 
-  if (!user || user.status !== "active") {
+  if (!user || user.status !== "active" || user.sessionVersion !== (claims.sessionVersion ?? 0)) {
     res.status(401).json({ error: "Account not found or suspended" });
     return;
   }
