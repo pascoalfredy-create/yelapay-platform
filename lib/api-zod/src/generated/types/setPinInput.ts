@@ -9,9 +9,6 @@
 export interface SetPinInput {
   /** The current PIN (required to change) */
   currentPin: string;
-  /**
-     * @minLength 4
-     * @maxLength 6
-     */
+  /** @pattern ^[0-9]{4,6}$ */
   pin: string;
 }

@@ -1,9 +1,10 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { db, usersTable } from "@workspace/db";
-import { LoginBody, SetPinBody, SetupPinBody } from "@workspace/api-zod";
+import { db, usersTable, walletsTable } from "@workspace/db";
+import { LoginBody, RegisterBody, SetPinBody, SetupPinBody } from "@workspace/api-zod";
 import { signToken, hashPin, verifyPin } from "../lib/auth";
 import { requireAuth } from "../middleware/auth";
+import { pgCode, PG_UNIQUE_VIOLATION } from "../lib/http";
 
 const router: IRouter = Router();
 
@@ -53,6 +54,43 @@ router.post("/auth/login", async (req, res): Promise<void> => {
 
   const token = signToken({ userId: user.id, role: user.role });
   res.json({ token, user: stripPin(user) });
+});
+
+/**
+ * POST /auth/register
+ * Public self-registration. Only passenger or driver can be chosen here;
+ * admins are created by other admins via POST /users.
+ */
+router.post("/auth/register", async (req, res): Promise<void> => {
+  const parsed = RegisterBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { phone, name, pin, role } = parsed.data;
+  const hashedPin = await hashPin(pin);
+
+  let user: typeof usersTable.$inferSelect;
+  try {
+    user = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(usersTable)
+        .values({ phone, name, role, pin: hashedPin, status: "active" })
+        .returning();
+      await tx.insert(walletsTable).values({ userId: created.id, balance: "0.00" });
+      return created;
+    });
+  } catch (err) {
+    if (pgCode(err) === PG_UNIQUE_VIOLATION) {
+      res.status(409).json({ error: "Phone number already registered" });
+      return;
+    }
+    throw err;
+  }
+
+  const token = signToken({ userId: user.id, role: user.role });
+  res.status(201).json({ token, user: stripPin(user) });
 });
 
 /**

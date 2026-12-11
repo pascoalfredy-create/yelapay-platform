@@ -9,7 +9,11 @@
 export interface TransferInput {
   fromWalletId: number;
   toWalletId: number;
-  /** @minimum 1 */
+  /**
+     * @minimum 1
+     * @maximum 10000000
+     */
   amount: number;
+  /** @maxLength 200 */
   description?: string;
 }

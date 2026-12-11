@@ -57,6 +57,7 @@ export interface UserInput {
   /** @minLength 1 */
   name: string;
   role: UserInputRole;
+  /** @pattern ^[0-9]{4,6}$ */
   pin?: string;
 }
 
@@ -72,6 +73,7 @@ export interface UserUpdate {
   /** @minLength 1 */
   name?: string;
   status?: UserUpdateStatus;
+  /** @pattern ^[0-9]{4,6}$ */
   pin?: string;
 }
 
@@ -86,8 +88,9 @@ export interface Wallet {
 
 export interface TopUpInput {
   /**
-     * Amount in AOA to add
+     * Amount in AOA to add (max 2 decimal places)
      * @minimum 1
+     * @maximum 10000000
      */
   amount: number;
 }
@@ -95,8 +98,12 @@ export interface TopUpInput {
 export interface TransferInput {
   fromWalletId: number;
   toWalletId: number;
-  /** @minimum 1 */
+  /**
+     * @minimum 1
+     * @maximum 10000000
+     */
   amount: number;
+  /** @maxLength 200 */
   description?: string;
 }
 
@@ -171,37 +178,42 @@ export interface RideTransaction {
   created_at?: string;
 }
 
-export type RideTransactionInputStatus = typeof RideTransactionInputStatus[keyof typeof RideTransactionInputStatus];
+export type RideTransactionInputChannel = typeof RideTransactionInputChannel[keyof typeof RideTransactionInputChannel];
 
 
-export const RideTransactionInputStatus = {
-  pending: 'pending',
-  completed: 'completed',
-  failed: 'failed',
+export const RideTransactionInputChannel = {
+  qr: 'qr',
+  manual: 'manual',
 } as const;
 
+/**
+ * Passenger pays a driver identified by vehicle plate. The passenger is the authenticated user; driver, commission and status are decided by the server. `reference` is client-generated and makes the call idempotent (safe to retry from the offline queue).
+
+ */
 export interface RideTransactionInput {
-  reference?: string;
-  driver_id?: number;
-  driver_name?: string;
-  driver_plate?: string;
-  passenger_id?: number;
-  /** @minimum 0 */
-  amount: number;
-  /** @minimum 0 */
-  commission?: number;
   /**
-     * @minimum 0
-     * @maximum 1
+     * @minLength 8
+     * @maxLength 64
      */
-  commission_rate?: number;
-  channel?: string;
-  model?: string;
-  status?: RideTransactionInputStatus;
-  /** @minimum 1 */
+  reference: string;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  driver_plate: string;
+  /**
+     * @minimum 1
+     * @maximum 10000000
+     */
+  amount: number;
+  /**
+     * @minimum 1
+     * @maximum 50
+     */
   pax?: number;
-  /** @minimum 0 */
+  /** @minimum 1 */
   val_per_pax?: number;
+  channel?: RideTransactionInputChannel;
 }
 
 export type RouteStatus = typeof RouteStatus[keyof typeof RouteStatus];
@@ -306,7 +318,8 @@ export const VehicleInputType = {
 } as const;
 
 export interface VehicleInput {
-  driverId: number;
+  /** Admins only; drivers always register vehicles to themselves */
+  driverId?: number;
   /** @minLength 1 */
   plate: string;
   type: VehicleInputType;
@@ -368,7 +381,8 @@ export interface Trip {
 export interface TripInput {
   vehicleId: number;
   routeId: number;
-  driverId: number;
+  /** Admins only; drivers always start trips as themselves */
+  driverId?: number;
 }
 
 export type TripUpdateStatus = typeof TripUpdateStatus[keyof typeof TripUpdateStatus];
@@ -404,20 +418,29 @@ export interface TripPayment {
   createdAt: string;
 }
 
-export interface TripPaymentInput {
-  passengerId: number;
-  /** Override fare amount (optional, uses route fare if omitted) */
-  amount?: number;
-}
-
 export interface LoginInput {
   /** @minLength 9 */
   phone: string;
-  /**
-     * @minLength 4
-     * @maxLength 6
-     */
+  /** @pattern ^[0-9]{4,6}$ */
   pin: string;
+}
+
+export type RegisterInputRole = typeof RegisterInputRole[keyof typeof RegisterInputRole];
+
+
+export const RegisterInputRole = {
+  passenger: 'passenger',
+  driver: 'driver',
+} as const;
+
+export interface RegisterInput {
+  /** @minLength 9 */
+  phone: string;
+  /** @minLength 1 */
+  name: string;
+  /** @pattern ^[0-9]{4,6}$ */
+  pin: string;
+  role: RegisterInputRole;
 }
 
 export interface AuthToken {
@@ -428,20 +451,14 @@ export interface AuthToken {
 export interface SetupPinInput {
   /** @minLength 9 */
   phone: string;
-  /**
-     * @minLength 4
-     * @maxLength 6
-     */
+  /** @pattern ^[0-9]{4,6}$ */
   pin: string;
 }
 
 export interface SetPinInput {
   /** The current PIN (required to change) */
   currentPin: string;
-  /**
-     * @minLength 4
-     * @maxLength 6
-     */
+  /** @pattern ^[0-9]{4,6}$ */
   pin: string;
 }
 

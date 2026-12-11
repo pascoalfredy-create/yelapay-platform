@@ -9,9 +9,6 @@
 export interface LoginInput {
   /** @minLength 9 */
   phone: string;
-  /**
-     * @minLength 4
-     * @maxLength 6
-     */
+  /** @pattern ^[0-9]{4,6}$ */
   pin: string;
 }

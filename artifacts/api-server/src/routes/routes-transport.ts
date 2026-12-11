@@ -10,6 +10,7 @@ import {
   DeleteRouteParams,
   GetRouteStatsParams,
 } from "@workspace/api-zod";
+import { requireRole } from "../middleware/auth";
 
 const router: IRouter = Router();
 
@@ -25,7 +26,6 @@ router.get("/routes", async (req, res): Promise<void> => {
   if (status) conditions.push(eq(routesTable.status, status));
   if (search) conditions.push(ilike(routesTable.name, `%${search}%`));
 
-  const { and } = await import("drizzle-orm");
   const routes = await db
     .select()
     .from(routesTable)
@@ -41,7 +41,7 @@ router.get("/routes", async (req, res): Promise<void> => {
   );
 });
 
-router.post("/routes", async (req, res): Promise<void> => {
+router.post("/routes", requireRole("admin"), async (req, res): Promise<void> => {
   const parsed = CreateRouteBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -88,7 +88,7 @@ router.get("/routes/:id", async (req, res): Promise<void> => {
   });
 });
 
-router.patch("/routes/:id", async (req, res): Promise<void> => {
+router.patch("/routes/:id", requireRole("admin"), async (req, res): Promise<void> => {
   const params = UpdateRouteParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -123,7 +123,7 @@ router.patch("/routes/:id", async (req, res): Promise<void> => {
   });
 });
 
-router.delete("/routes/:id", async (req, res): Promise<void> => {
+router.delete("/routes/:id", requireRole("admin"), async (req, res): Promise<void> => {
   const params = DeleteRouteParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

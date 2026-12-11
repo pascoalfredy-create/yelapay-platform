@@ -30,6 +30,7 @@ import type {
   ListVehiclesParams,
   LoginInput,
   PlatformStats,
+  RegisterInput,
   RideTransaction,
   RideTransactionInput,
   Route,
@@ -44,7 +45,6 @@ import type {
   Trip,
   TripInput,
   TripPayment,
-  TripPaymentInput,
   TripUpdate,
   User,
   UserInput,
@@ -214,6 +214,77 @@ export const useLogin = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getLoginMutationOptions(options));
+    }
+
+export const getRegisterUrl = () => {
+
+
+
+
+  return `/api/auth/register`
+}
+
+/**
+ * @summary Self-register as a passenger or driver (creates wallet, returns token)
+ */
+export const register = async (registerInput: RegisterInput, options?: RequestInit): Promise<AuthToken> => {
+
+  return customFetch<AuthToken>(getRegisterUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      registerInput,)
+  }
+);}
+
+
+
+
+export const getRegisterMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,{data: BodyType<RegisterInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,{data: BodyType<RegisterInput>}, TContext> => {
+
+const mutationKey = ['register'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof register>>, {data: BodyType<RegisterInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  register(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterMutationResult = NonNullable<Awaited<ReturnType<typeof register>>>
+    export type RegisterMutationBody = BodyType<RegisterInput>
+    export type RegisterMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Self-register as a passenger or driver (creates wallet, returns token)
+ */
+export const useRegister = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,{data: BodyType<RegisterInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof register>>,
+        TError,
+        {data: BodyType<RegisterInput>},
+        TContext
+      > => {
+      return useMutation(getRegisterMutationOptions(options));
     }
 
 export const getGetMeUrl = () => {
@@ -1122,7 +1193,7 @@ export const getCreateTransactionUrl = () => {
 }
 
 /**
- * @summary Create a new ride transaction
+ * @summary Passenger pays a driver (debits passenger wallet, credits driver wallet net of commission)
  */
 export const createTransaction = async (rideTransactionInput: RideTransactionInput, options?: RequestInit): Promise<RideTransaction> => {
 
@@ -1171,7 +1242,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateTransactionMutationError = ErrorType<ErrorResponse>
 
     /**
- * @summary Create a new ride transaction
+ * @summary Passenger pays a driver (debits passenger wallet, credits driver wallet net of commission)
  */
 export const useCreateTransaction = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTransaction>>, TError,{data: BodyType<RideTransactionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -2399,18 +2470,16 @@ export const getPayForTripUrl = (id: number,) => {
 }
 
 /**
- * @summary Passenger pays for a trip
+ * @summary Authenticated passenger pays the route fare for an active trip
  */
-export const payForTrip = async (id: number,
-    tripPaymentInput: TripPaymentInput, options?: RequestInit): Promise<TripPayment> => {
+export const payForTrip = async (id: number, options?: RequestInit): Promise<TripPayment> => {
 
   return customFetch<TripPayment>(getPayForTripUrl(id),
   {
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      tripPaymentInput,)
+    method: 'POST'
+
+
   }
 );}
 
@@ -2418,8 +2487,8 @@ export const payForTrip = async (id: number,
 
 
 export const getPayForTripMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payForTrip>>, TError,{id: number;data: BodyType<TripPaymentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof payForTrip>>, TError,{id: number;data: BodyType<TripPaymentInput>}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payForTrip>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof payForTrip>>, TError,{id: number}, TContext> => {
 
 const mutationKey = ['payForTrip'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -2431,10 +2500,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof payForTrip>>, {id: number;data: BodyType<TripPaymentInput>}> = (props) => {
-          const {id,data} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof payForTrip>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
 
-          return  payForTrip(id,data,requestOptions)
+          return  payForTrip(id,requestOptions)
         }
 
 
@@ -2445,18 +2514,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type PayForTripMutationResult = NonNullable<Awaited<ReturnType<typeof payForTrip>>>
-    export type PayForTripMutationBody = BodyType<TripPaymentInput>
+
     export type PayForTripMutationError = ErrorType<ErrorResponse>
 
     /**
- * @summary Passenger pays for a trip
+ * @summary Authenticated passenger pays the route fare for an active trip
  */
 export const usePayForTrip = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payForTrip>>, TError,{id: number;data: BodyType<TripPaymentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payForTrip>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof payForTrip>>,
         TError,
-        {id: number;data: BodyType<TripPaymentInput>},
+        {id: number},
         TContext
       > => {
       return useMutation(getPayForTripMutationOptions(options));

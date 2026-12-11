@@ -13,5 +13,6 @@ export interface UserInput {
   /** @minLength 1 */
   name: string;
   role: UserInputRole;
+  /** @pattern ^[0-9]{4,6}$ */
   pin?: string;
 }

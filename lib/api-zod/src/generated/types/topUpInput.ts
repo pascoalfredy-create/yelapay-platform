@@ -8,8 +8,9 @@
 
 export interface TopUpInput {
   /**
-     * Amount in AOA to add
+     * Amount in AOA to add (max 2 decimal places)
      * @minimum 1
+     * @maximum 10000000
      */
   amount: number;
 }

@@ -22,14 +22,12 @@ export const HealthCheckResponse = zod.object({
  */
 export const loginBodyPhoneMin = 9;
 
-export const loginBodyPinMin = 4;
-export const loginBodyPinMax = 6;
-
+export const loginBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
 
 
 export const LoginBody = zod.object({
   "phone": zod.string().min(loginBodyPhoneMin),
-  "pin": zod.string().min(loginBodyPinMin).max(loginBodyPinMax)
+  "pin": zod.string().regex(loginBodyPinRegExp)
 })
 
 export const LoginResponse = zod.object({
@@ -44,6 +42,23 @@ export const LoginResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
+})
+
+
+/**
+ * @summary Self-register as a passenger or driver (creates wallet, returns token)
+ */
+export const registerBodyPhoneMin = 9;
+
+
+export const registerBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
+
+
+export const RegisterBody = zod.object({
+  "phone": zod.string().min(registerBodyPhoneMin),
+  "name": zod.string().min(1),
+  "pin": zod.string().regex(registerBodyPinRegExp),
+  "role": zod.enum(['passenger', 'driver'])
 })
 
 
@@ -67,14 +82,12 @@ export const GetMeResponse = zod.object({
  */
 export const setupPinBodyPhoneMin = 9;
 
-export const setupPinBodyPinMin = 4;
-export const setupPinBodyPinMax = 6;
-
+export const setupPinBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
 
 
 export const SetupPinBody = zod.object({
   "phone": zod.string().min(setupPinBodyPhoneMin),
-  "pin": zod.string().min(setupPinBodyPinMin).max(setupPinBodyPinMax)
+  "pin": zod.string().regex(setupPinBodyPinRegExp)
 })
 
 export const SetupPinResponse = zod.object({
@@ -95,14 +108,12 @@ export const SetupPinResponse = zod.object({
 /**
  * @summary Change the PIN for the authenticated user
  */
-export const setPinBodyPinMin = 4;
-export const setPinBodyPinMax = 6;
-
+export const setPinBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
 
 
 export const SetPinBody = zod.object({
   "currentPin": zod.string().describe('The current PIN (required to change)'),
-  "pin": zod.string().min(setPinBodyPinMin).max(setPinBodyPinMax)
+  "pin": zod.string().regex(setPinBodyPinRegExp)
 })
 
 export const SetPinResponse = zod.object({
@@ -145,13 +156,14 @@ export const ListUsersResponse = zod.array(ListUsersResponseItem)
 export const createUserBodyPhoneMin = 9;
 
 
+export const createUserBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
 
 
 export const CreateUserBody = zod.object({
   "phone": zod.string().min(createUserBodyPhoneMin),
   "name": zod.string().min(1),
   "role": zod.enum(['passenger', 'driver', 'admin']),
-  "pin": zod.string().optional()
+  "pin": zod.string().regex(createUserBodyPinRegExp).optional()
 })
 
 
@@ -182,12 +194,13 @@ export const UpdateUserParams = zod.object({
 })
 
 
+export const updateUserBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
 
 
 export const UpdateUserBody = zod.object({
   "name": zod.string().min(1).optional(),
   "status": zod.enum(['active', 'suspended']).optional(),
-  "pin": zod.string().optional()
+  "pin": zod.string().regex(updateUserBodyPinRegExp).optional()
 })
 
 export const UpdateUserResponse = zod.object({
@@ -233,11 +246,12 @@ export const TopUpWalletParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const topUpWalletBodyAmountMax = 10000000;
 
 
 
 export const TopUpWalletBody = zod.object({
-  "amount": zod.number().min(1).describe('Amount in AOA to add')
+  "amount": zod.number().min(1).max(topUpWalletBodyAmountMax).describe('Amount in AOA to add (max 2 decimal places)')
 })
 
 export const TopUpWalletResponse = zod.object({
@@ -252,14 +266,17 @@ export const TopUpWalletResponse = zod.object({
 /**
  * @summary Transfer funds between wallets
  */
+export const transferFundsBodyAmountMax = 10000000;
+
+export const transferFundsBodyDescriptionMax = 200;
 
 
 
 export const TransferFundsBody = zod.object({
   "fromWalletId": zod.number(),
   "toWalletId": zod.number(),
-  "amount": zod.number().min(1),
-  "description": zod.string().optional()
+  "amount": zod.number().min(1).max(transferFundsBodyAmountMax),
+  "description": zod.string().max(transferFundsBodyDescriptionMax).optional()
 })
 
 export const TransferFundsResponse = zod.object({
@@ -312,34 +329,45 @@ export const ListTransactionsResponse = zod.array(ListTransactionsResponseItem)
 
 
 /**
- * @summary Create a new ride transaction
+ * @summary Passenger pays a driver (debits passenger wallet, credits driver wallet net of commission)
  */
-export const createTransactionBodyAmountMin = 0;
+export const createTransactionBodyReferenceMin = 8;
+export const createTransactionBodyReferenceMax = 64;
 
-export const createTransactionBodyCommissionMin = 0;
+export const createTransactionBodyDriverPlateMax = 20;
 
-export const createTransactionBodyCommissionRateMin = 0;
-export const createTransactionBodyCommissionRateMax = 1;
+export const createTransactionBodyAmountMax = 10000000;
 
-export const createTransactionBodyStatusDefault = `pending`;
-export const createTransactionBodyValPerPaxMin = 0;
+export const createTransactionBodyPaxMax = 50;
+
 
 
 
 export const CreateTransactionBody = zod.object({
-  "reference": zod.string().optional(),
-  "driver_id": zod.number().optional(),
-  "driver_name": zod.string().optional(),
-  "driver_plate": zod.string().optional(),
-  "passenger_id": zod.number().optional(),
-  "amount": zod.number().min(createTransactionBodyAmountMin),
-  "commission": zod.number().min(createTransactionBodyCommissionMin).optional(),
-  "commission_rate": zod.number().min(createTransactionBodyCommissionRateMin).max(createTransactionBodyCommissionRateMax).optional(),
-  "channel": zod.string().optional(),
-  "model": zod.string().optional(),
-  "status": zod.enum(['pending', 'completed', 'failed']).default(createTransactionBodyStatusDefault),
-  "pax": zod.number().min(1).optional(),
-  "val_per_pax": zod.number().min(createTransactionBodyValPerPaxMin).optional()
+  "reference": zod.string().min(createTransactionBodyReferenceMin).max(createTransactionBodyReferenceMax),
+  "driver_plate": zod.string().min(1).max(createTransactionBodyDriverPlateMax),
+  "amount": zod.number().min(1).max(createTransactionBodyAmountMax),
+  "pax": zod.number().min(1).max(createTransactionBodyPaxMax).optional(),
+  "val_per_pax": zod.number().min(1).optional(),
+  "channel": zod.enum(['qr', 'manual']).optional()
+}).describe('Passenger pays a driver identified by vehicle plate. The passenger is the authenticated user; driver, commission and status are decided by the server. `reference` is client-generated and makes the call idempotent (safe to retry from the offline queue).\n')
+
+export const CreateTransactionResponse = zod.object({
+  "id": zod.number(),
+  "reference": zod.string().nullish(),
+  "driver_id": zod.number().nullish(),
+  "driver_name": zod.string().nullish(),
+  "driver_plate": zod.string().nullish(),
+  "passenger_id": zod.number().nullish(),
+  "amount": zod.number(),
+  "commission": zod.number().nullish(),
+  "commission_rate": zod.number().nullish(),
+  "channel": zod.string().nullish(),
+  "model": zod.string().nullish(),
+  "status": zod.enum(['pending', 'completed', 'failed']),
+  "pax": zod.number().nullish(),
+  "val_per_pax": zod.number().nullish(),
+  "created_at": zod.coerce.date().optional()
 })
 
 
@@ -521,7 +549,7 @@ export const ListVehiclesResponse = zod.array(ListVehiclesResponseItem)
 
 
 export const CreateVehicleBody = zod.object({
-  "driverId": zod.number(),
+  "driverId": zod.number().optional().describe('Admins only; drivers always register vehicles to themselves'),
   "plate": zod.string().min(1),
   "type": zod.enum(['candongueiro', 'kupapata', 'taxi']),
   "capacity": zod.number().min(1),
@@ -625,7 +653,7 @@ export const ListTripsResponse = zod.array(ListTripsResponseItem)
 export const CreateTripBody = zod.object({
   "vehicleId": zod.number(),
   "routeId": zod.number(),
-  "driverId": zod.number()
+  "driverId": zod.number().optional().describe('Admins only; drivers always start trips as themselves')
 })
 
 
@@ -676,15 +704,10 @@ export const UpdateTripResponse = zod.object({
 
 
 /**
- * @summary Passenger pays for a trip
+ * @summary Authenticated passenger pays the route fare for an active trip
  */
 export const PayForTripParams = zod.object({
   "id": zod.coerce.number()
-})
-
-export const PayForTripBody = zod.object({
-  "passengerId": zod.number(),
-  "amount": zod.number().optional().describe('Override fare amount (optional, uses route fare if omitted)')
 })
 
 
