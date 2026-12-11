@@ -108,3 +108,11 @@ _Populate as you build — explicit user instructions worth remembering across s
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+
+## Deploy (Render)
+
+- Build command: `pnpm install --frozen-lockfile && pnpm run build && pnpm run db:migrate:deploy`
+- Start command: `pnpm start`
+- Environment: `DATABASE_URL`, `SESSION_SECRET` (long random string), `NODE_ENV=production`; optional `COMMISSION_RATE` (default 0.015)
+- `db:migrate:deploy` (`lib/db/scripts/migrate-deploy.mjs`) runs in one transaction and is safe on every deploy: it converts old vehicle types, adds missing constraints, and stops without changing anything if existing rows would break them (the build then fails and the previous version keeps running)
+- First admin: set `ADMIN_PHONE` (+244…) and `ADMIN_PIN` (6 digits, not trivial) for one deploy, then remove both
