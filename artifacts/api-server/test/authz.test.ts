@@ -157,3 +157,9 @@ describe("six-digit PINs and vehicle types", () => {
     await api().post("/api/vehicles").set(auth(d)).send({ plate: "MT-0473", type: "moto", capacity: 1 }).expect(201);
   });
 });
+
+it("checks schema connectivity without exposing account data", async () => {
+  const res = await api().get("/api/healthz").expect(200);
+  expect(res.body).toEqual({ status: "ok" });
+  expect(res.headers["cache-control"]).toBe("no-store");
+});

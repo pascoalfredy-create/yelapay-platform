@@ -4,7 +4,7 @@
 // sítio onde a app está (Cloudflare na raiz, GitHub Pages em /yelapay-platform/).
 // ─────────────────────────────────────────────────────────────
 
-const CACHE_NAME = 'yelapay-v9';
+const CACHE_NAME = 'yelapay-v10';
 const SCOPE = self.registration ? self.registration.scope : self.location.href.replace(/sw\.js$/, '');
 const at = p => new URL(p, SCOPE).href;
 const OFFLINE_URL = at('./');
@@ -14,6 +14,8 @@ const CACHE_URLS = [
   at('./'),
   at('index.html'),
   at('demo-api.js'),
+  at('qrcode.js'),
+  at('jsQR.js'),
   at('manifest.json'),
   at('fonts/inter-var-latin.woff2'),
 ];
@@ -33,7 +35,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k.startsWith('yelapay-') && k !== CACHE_NAME).map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });

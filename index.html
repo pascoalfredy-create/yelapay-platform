@@ -570,15 +570,15 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
   <div id="dtab-qr" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
     <div class="hero" style="padding-bottom:64px;">
       <div class="hero-top" style="margin-bottom:0;">
-        <div><div class="hero-lbl">O teu QR Code</div><div class="card-title" style="color:#fff;">Mostrar ao passageiro</div></div>
+        <div><div class="hero-lbl">Cobrança por QR</div><div class="card-title" style="color:#fff;">Mostrar ao passageiro</div></div>
         <span class="plate-badge" id="d-plate-badge2">—</span>
       </div>
     </div>
     <div class="qr-scroll lift">
       <div class="qr-card" id="qr-perm">
-        <div class="qr-card-title">QR Code YelaPay+</div>
-        <div class="qr-card-sub">O passageiro lê este código para pagar</div>
-        <div class="qr-box"><canvas id="qr-c" width="200" height="200"></canvas></div>
+        <div class="qr-card-title">Nova cobrança por QR</div>
+        <div class="qr-card-sub">Escolhe o valor e o número de passageiros para gerar o código.</div>
+
         <div class="qr-ref" id="qr-ref">A gerar...</div>
       </div>
       <!-- Estado 1: QR permanente (sem valor) -->
@@ -601,12 +601,12 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
           <div class="sub" id="qr-charge-detail">1 passageiro · 300 Kz</div>
         </div>
         <div class="qr-card" style="padding:14px;">
-          <div class="qr-card-sub" style="margin-bottom:10px;">QR Code com o valor incluído</div>
-          <div class="qr-box"><canvas id="qr-charged" width="180" height="180"></canvas></div>
+          <div class="qr-card-sub" style="margin-bottom:10px;">Código válido por 10 minutos</div>
+          <div class="qr-box"><canvas id="qr-charged" width="240" height="240" style="max-width:100%;height:auto"></canvas></div>
           <div class="qr-ref" id="qr-charge-ref" style="font-family:ui-monospace,monospace;">—</div>
         </div>
-        <div class="wait-box">⏳ A aguardar o pagamento do passageiro…</div>
-        <button class="btn-secondary" onclick="cancelCharge()">Cancelar e recomeçar</button>
+        <div class="wait-box">⏳ A aguardar pagamento. Fechar esta janela não invalida o código.</div>
+        <button class="btn-secondary" onclick="cancelCharge()">Fechar cobrança</button>
       </div>
 
       <!-- Estado 3: Confirmado -->
@@ -678,7 +678,7 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
           <div id="pay-step-qr" style="display:none;">
             <div class="ok-banner">
               <span style="font-size:18px;">✅</span>
-              <div><strong id="qr-read-title">QR Code lido com sucesso</strong><small>Dados do motorista carregados</small></div>
+              <div><strong id="qr-read-title">QR Code lido com sucesso</strong><small>Confirma a matrícula do veículo</small></div>
             </div>
             <div class="confirm-card">
               <div class="confirm-driver">
@@ -837,6 +837,8 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
   <div class="t-txt"><strong id="tt">Pagamento!</strong><small id="tb">Confirmado</small></div>
 </div>
 
+<script src="qrcode.js"></script>
+<script src="jsQR.js"></script>
 <script src="demo-api.js"></script>
 <script>
 // ═════════════════════════════════════════════════════════════
@@ -846,25 +848,13 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
 // ═════════════════════════════════════════════════════════════
 
 // ── CONFIGURAÇÃO ──
-// ?demo=1  → API simulada no próprio telemóvel (demo-api.js)
-// ?demo=0  → volta à API real
-// ?api=URL → usar outro servidor (ex.: deploy de teste)
-// Servidor: o próprio endereço da app (Cloudflare serve a app e a API juntas).
-// Aberta a partir do GitHub Pages ou de um ficheiro local, usa o servidor publicado.
 const HOSTED_API='https://yelapay.yelaperformance.com';
 const DEFAULT_API=(location.protocol==='https:'||location.protocol==='http:')&&!location.hostname.endsWith('github.io')?location.origin:HOSTED_API;
-(function(){
-  const q=new URLSearchParams(location.search);
-  try{
-    if(q.get('demo')==='1')localStorage.setItem('yp_api','demo');
-    else if(q.get('demo')==='0')localStorage.removeItem('yp_api');
-    if(q.get('api'))localStorage.setItem('yp_api',q.get('api'));
-    const saved=localStorage.getItem('yp_api')||'';
-    if(/onrender\.com|replit\.(app|dev)/.test(saved))localStorage.removeItem('yp_api');
-  }catch(e){}
-})();
-const API=(function(){try{return localStorage.getItem('yp_api');}catch(e){return null;}})()||window.YP_API_DEFAULT||DEFAULT_API;
-const DEMO=API==='demo';
+// Nunca enviar credenciais para uma origem escolhida por parâmetros do URL.
+const DEMO=new URLSearchParams(location.search).get('demo')==='1';
+const API=DEFAULT_API;
+try{localStorage.removeItem('yp_api');}catch(e){}
+
 
 const VEHICLE_TYPES={
   taxi:{label:'Táxi',tag:'TÁXI',capacity:4},
@@ -872,6 +862,7 @@ const VEHICLE_TYPES={
 };
 const LEGACY_TYPES={candongueiro:'taxi',candongue:'taxi',kupapata:'moto',mototaxi:'moto'}; // nomes antigos guardados no telemóvel
 
+const SESSION_KEY=DEMO?'yp_demo_session':'yp_session_v2';
 let session=null;          // {token, user, vehicle}
 let wallet=null;           // {id, balance}
 let dTxns=[];              // pagamentos recebidos (motorista)
@@ -947,7 +938,7 @@ async function api(path,{method='GET',body}={}){
     res=DEMO?await window.YelaDemoApi.fetch('/api'+path,init):await fetch(API+'/api'+path,init);
   }catch(e){throw new NetworkError('network');}
   let data=null;try{data=await res.json();}catch(e){}
-  if(res.status===401&&session&&!path.startsWith('/auth/login')){expireSession();}
+  if(res.status===401&&session&&headers.Authorization==='Bearer '+session.token&&!path.startsWith('/auth/login')){expireSession();}
   if(res.status===503&&data?.offline)throw new NetworkError('offline');
   return {ok:res.ok,status:res.status,data};
 }
@@ -955,6 +946,8 @@ async function api(path,{method='GET',body}={}){
 // Mensagens do servidor → português
 function errPt(r,fallback){
   const e=String(r?.data?.error||'');
+  if(/Invalid or expired QR/.test(e))return 'Código inválido ou expirado. Pede um novo QR ao motorista.';
+  if(r?.status===409&&/Reference/.test(e))return 'Referência já utilizada. Confirma o histórico antes de repetir.';
   if(/Insufficient wallet balance/i.test(e))return 'Saldo insuficiente na carteira.';
   if(/Vehicle not found or inactive/i.test(e))return 'Veículo não encontrado ou inactivo. Confirma a matrícula.';
   if(/cannot pay your own/i.test(e))return 'Não podes pagar ao teu próprio veículo.';
@@ -971,11 +964,12 @@ function errPt(r,fallback){
 const NET_MSG='Sem ligação ao servidor. Verifica a internet e tenta novamente.';
 
 // ── SESSÃO ──
-function saveSession(s){session=s;sv('yp_session',s);}
+function saveSession(s){session=s;sv(SESSION_KEY,s);}
 function clearSession(){
   stopChargePolling();
+  activeCharge=null;qrDriverData=null;
   session=null;wallet=null;dTxns=[];pTxns=[];
-  rm('yp_session');
+  rm(SESSION_KEY);
 }
 function expireSession(){
   clearSession();
@@ -1008,10 +1002,10 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(DEMO){
     document.getElementById('demo-badge')?.classList.add('show');
   }else{
-    setText('scan-sub','Leitura por câmara em breve — por agora paga pela matrícula do veículo');
+    setText('scan-sub','Confirma a matrícula e o valor antes de pagar. O QR expira em 10 minutos.');
   }
 
-  session=ld('yp_session');
+  session=ld(SESSION_KEY);
   if(session?.token&&session.user){
     if(session.user.role==='driver')enterDriverApp();
     else if(session.user.role==='passenger')enterPassengerApp();
@@ -1022,9 +1016,10 @@ window.addEventListener('DOMContentLoaded',()=>{
 });
 
 async function refreshMe(){
+  const token=session?.token;
   try{
     const r=await api('/auth/me');
-    if(r.ok&&session){session.user=r.data;saveSession(session);}
+    if(r.ok&&session&&session.token===token){session.user=r.data;saveSession(session);}
   }catch(e){}
 }
 
@@ -1254,25 +1249,19 @@ function renderDriverHome(){
   }).join('');
 }
 
-// QR permanente (ilustrativo — a codificação real do QR é o próximo passo)
-function drawQR(canvasId,size,seed){
-  const c=document.getElementById(canvasId);if(!c)return;
-  const ctx=c.getContext('2d');
-  const cell=size/25;
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);
+function drawCharge(charge){
+  const qr=qrcode(0,'M');
+  qr.addData(JSON.stringify(['YP1',charge.reference,charge.plate,charge.pax,charge.valPerPax]));
+  qr.make();
+  const canvas=document.getElementById('qr-charged'),ctx=canvas.getContext('2d');
+  const n=qr.getModuleCount(),cell=Math.floor(canvas.width/(n+8)),offset=Math.floor((canvas.width-n*cell)/2);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.fillStyle='#0B1F3A';
-  for(let y=0;y<25;y++)for(let x=0;x<25;x++){
-    if(x<8&&y<8||x>16&&y<8||x<8&&y>16)continue;
-    if(((x*37+y*19+seed*11)%100)<42)ctx.fillRect(x*cell,y*cell,cell-0.8,cell-0.8);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    if(qr.isDark(y,x))ctx.fillRect(offset+x*cell,offset+y*cell,cell,cell);
   }
-  [[0,0],[17,0],[0,17]].forEach(([ox,oy])=>{
-    ctx.fillStyle='#0B1F3A';ctx.fillRect(ox*cell,oy*cell,7*cell,7*cell);
-    ctx.fillStyle='#fff';ctx.fillRect((ox+1)*cell,(oy+1)*cell,5*cell,5*cell);
-    ctx.fillStyle='#0B1F3A';ctx.fillRect((ox+2)*cell,(oy+2)*cell,3*cell,3*cell);
-  });
 }
 function genQR(){
-  drawQR('qr-c',200,(session?.user?.id||1)*13+7);
   setText('qr-ref',(session?.vehicle?.plate||'YP')+' · YelaPay+');
 }
 
@@ -1303,18 +1292,29 @@ function updateSummary(){
 
 let activeCharge=null,chargeTimer=null;
 
-function confirmDriverPayment(){
-  const total=selPax*selVal;
-  if(total<=0)return;
-  closePayModal();
-  const ref=genRef();
-  // O que o QR vai conter quando a codificação real estiver feita:
-  activeCharge={reference:ref,plate:session.vehicle.plate,amount:total,pax:selPax,valPerPax:selVal,startedAt:Date.now()};
-
+async function confirmDriverPayment(){
+  const pax=selPax,valPerPax=selVal,total=pax*valPerPax;
+  if(!session?.vehicle||!Number.isSafeInteger(total)||total<1||total>10000000)return uiAlert('Confirma o valor da cobrança.');
+  const token=session.token,plate=session.vehicle.plate;
+  if(busy)return;
+  await once(document.querySelector('.btn-confirm'),async()=>{
+    let ref=genRef();
+    if(!DEMO){
+      try{
+        const r=await api('/charges',{method:'POST',body:{plate,pax,valPerPax}});
+        if(session?.token!==token)return;
+        if(!r.ok)return uiAlert(errPt(r));
+        ref=r.data.reference;
+      }catch(e){return uiAlert(NET_MSG);}
+    }
+    if(typeof qrcode!=='function')return uiAlert('Leitor indisponível. Actualiza a aplicação ou usa a matrícula.');
+    closePayModal();
+    activeCharge={reference:ref,plate,amount:total,pax,valPerPax,startedAt:Date.now()};
+    drawCharge(activeCharge);
   setText('qr-charge-total',akz(total));
-  setText('qr-charge-detail',selPax+' passageiro'+(selPax!==1?'s':'')+' · '+akz(selVal)+'/pessoa');
-  setText('qr-charge-ref',ref);
-  drawQR('qr-charged',180,((session.user.id||1)*13+total*7)%997+7);
+  setText('qr-charge-detail',pax+' passageiro'+(pax!==1?'s':'')+' · '+akz(valPerPax)+'/pessoa');
+  setText('qr-charge-ref',plate+' · '+ref.slice(-8));
+
   document.getElementById('qr-state-idle').style.display='none';
   document.getElementById('qr-perm').style.display='none';
   document.getElementById('qr-state-charged').style.display='block';
@@ -1323,6 +1323,7 @@ function confirmDriverPayment(){
   // Só o servidor confirma pagamentos: verificamos se a referência foi paga.
   startChargePolling();
   if(DEMO)window.YelaDemoApi.simulatePassengerPayment({...activeCharge});
+  });
 }
 
 function startChargePolling(){
@@ -1341,7 +1342,8 @@ async function checkCharge(){
   try{
     const r=await api('/transactions?limit=50');
     if(!r.ok||!Array.isArray(r.data))return;
-    const paid=r.data.find(t=>t.reference===activeCharge?.reference&&t.status==='completed');
+    if(!activeCharge)return;
+    const paid=r.data.find(t=>t.reference===activeCharge.reference&&t.amount===activeCharge.amount&&t.status==='completed');
     if(paid)passengerConfirmed(paid,r.data);
   }catch(e){/* sem rede: tenta de novo */}
 }
@@ -1381,6 +1383,7 @@ function enterPassengerApp(){
   renderPassengerBalance();
   renderPassengerHistory();
   loadPassengerData();
+  if(isOnline)syncNow();
 }
 
 function renderPassengerBalance(){
@@ -1422,12 +1425,69 @@ function tripRow(t){
   return`<div class="pass-txn${pending?' txn-pending':''}">${tag}<div class="pass-txn-info"><div class="pass-txn-name">${title}</div><div class="pass-txn-sub">${sub}</div></div><div class="pass-txn-amt">−${esc(akz(t.amount))}</div></div>`;
 }
 
-// ── LER QR (simulado em demo; câmara real ainda por fazer) ──
+// O servidor verifica a assinatura depois de o passageiro confirmar os dados.
 let qrDriverData=null;
-function startQRScan(){
+function readCharge(raw){
+  try{
+    const [version,reference,plate,pax,valPerPax]=JSON.parse(raw);
+    if(version!=='YP1'||typeof reference!=='string'||!/^YQ\.\d{13}\.[\w-]{16}\.[\w-]{22}$/.test(reference)||
+       typeof plate!=='string'||!/^[A-Z0-9 -]{1,20}$/.test(plate)||!Number.isInteger(pax)||pax<1||pax>5||
+       !Number.isSafeInteger(valPerPax)||valPerPax<1||pax*valPerPax>10000000)return null;
+    return {reference,plate,pax,valPerPax,total:pax*valPerPax,name:'Confirma a matrícula'};
+  }catch{return null;}
+}
+async function startQRScan(){
   if(!DEMO){
-    uiAlert('A leitura de QR com a câmara ainda não está disponível nesta versão.\nPaga introduzindo a matrícula do veículo.');
-    showManualEntry();
+    const token=session?.token;
+    const dialog=document.createElement('dialog');
+    dialog.style.cssText='width:min(92vw,400px);margin:auto;border:0;border-radius:18px;padding:16px';
+    dialog.innerHTML='<video muted playsinline style="width:100%;border-radius:12px"></video><p style="margin:12px 0">Enquadra o QR da cobrança.</p><button class="btn-full">Cancelar</button>';
+    const video=dialog.querySelector('video'),canvas=document.createElement('canvas');
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    let stream,timer;
+    function stop(){
+      clearTimeout(timer);
+      stream?.getTracks().forEach(track=>track.stop());
+      window.removeEventListener('pagehide',stop);
+      document.removeEventListener('visibilitychange',onVisibility);
+      dialog.remove();
+    }
+    function onVisibility(){if(document.hidden)stop();}
+    dialog.onclose=stop;
+    dialog.querySelector('button').onclick=stop;
+    document.body.append(dialog);
+    dialog.showModal();
+    window.addEventListener('pagehide',stop);
+    document.addEventListener('visibilitychange',onVisibility);
+    try{
+      if(typeof jsQR!=='function')throw Error();
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+      if(!dialog.isConnected||session?.token!==token)return stop();
+      video.srcObject=stream;
+      await video.play();
+      const frame=()=>{
+        if(!dialog.isConnected||session?.token!==token)return stop();
+        if(video.readyState>=2&&video.videoWidth){
+          const size=Math.min(video.videoWidth,video.videoHeight);
+          canvas.width=canvas.height=Math.min(size,640);
+          const w=canvas.width;
+          ctx.drawImage(video,(video.videoWidth-size)/2,(video.videoHeight-size)/2,size,size,0,0,w,w);
+          const result=jsQR(ctx.getImageData(0,0,w,w).data,w,w);
+          if(result){
+            stop();
+            qrDriverData=readCharge(result.data);
+            if(!qrDriverData)return uiAlert('Este código não é uma cobrança YelaPay+ válida.');
+            if(Date.now()>=Number(qrDriverData.reference.split('.')[1])){qrDriverData=null;return uiAlert('Código expirado. Pede uma nova cobrança.');}
+            return showQRResult();
+          }
+        }
+        timer=setTimeout(frame,160);
+      };
+      frame();
+    }catch{
+      if(dialog.isConnected)uiAlert('Não foi possível abrir a câmara. Verifica a permissão ou paga pela matrícula.');
+      stop();
+    }
     return;
   }
   qrDriverData=window.YelaDemoApi.demoCharge();
@@ -1442,15 +1502,15 @@ function showQRResult(){
   setText('qr-driver-av',initials(qrDriverData.name));
   setText('qr-driver-name',qrDriverData.name);
   setText('qr-driver-plate',qrDriverData.plate);
-  setText('qr-driver-type',vtype(qrDriverData.vehicleType).label+' · YelaPay+');
+  setText('qr-driver-type',!DEMO?'YelaPay+':vtype(qrDriverData.vehicleType).label+' · YelaPay+');
   setText('qr-total',akz(qrDriverData.total));
   setText('qr-detail-sub',qrDriverData.pax+' passageiro'+(qrDriverData.pax!==1?'s':'')+' · '+akz(qrDriverData.valPerPax)+'/pessoa');
 }
 async function confirmQRPayment(){
   if(!qrDriverData)return;
-  const btn=event?.currentTarget;
+  const btn=document.querySelector('#pay-step-qr .btn-full');
   const c=qrDriverData;
-  await once(btn,()=>payDriver({plate:c.plate,amount:c.total,pax:c.pax,valPerPax:c.valPerPax,channel:'qr',driverName:c.name}));
+  await once(btn,()=>payDriver({plate:c.plate,amount:c.total,pax:c.pax,valPerPax:c.valPerPax,channel:'qr',reference:DEMO?genRef():c.reference,driverName:DEMO?c.name:null}));
 }
 function cancelQRScan(){
   qrDriverData=null;
@@ -1477,32 +1537,41 @@ function setPVal(v){
 async function confirmPassengerPayment(){
   const btn=event?.currentTarget;
   const plate=document.getElementById('p-plate-input').value.trim().toUpperCase();
-  const val=parseInt(document.getElementById('p-val-input').value)||selPVal;
+  const val=Number(document.getElementById('p-val-input').value);
   if(!plate){uiAlert('Introduz a matrícula do veículo');return;}
-  if(!(val>0)){uiAlert('Introduz o valor a pagar');return;}
+  if(!Number.isSafeInteger(val)||val<1||val>10000000){uiAlert('Introduz o valor em kwanzas inteiros.');return;}
   await once(btn,()=>payDriver({plate,amount:val,pax:1,valPerPax:val,channel:'manual'}));
 }
 
 // Pagamento: o servidor debita a carteira, credita o motorista e calcula a comissão.
-async function payDriver({plate,amount,pax,valPerPax,channel,driverName}){
+async function payDriver({plate,amount,pax,valPerPax,channel,driverName,reference=genRef()}){
   if(wallet&&wallet.balance<amount&&navigator.onLine){
     uiAlert('❌ Saldo insuficiente.\nSaldo: '+akz(wallet.balance)+' · Valor: '+akz(amount));
     return;
   }
-  const body={reference:genRef(),driver_plate:plate,amount,pax,val_per_pax:valPerPax,channel};
+  if(session?.user?.role!=='passenger')return;
+  const {token,user:{id:owner}}=session;
+  if(channel==='qr'&&!DEMO&&!isOnline)return uiAlert('Liga a internet para confirmar o QR antes de expirar.');
+  const body={reference,driver_plate:plate,amount,pax,val_per_pax:valPerPax,channel};
   const queueOffline=async()=>{
-    await saveOfflineTxn(body);
+    try{await saveOfflineTxn(body,owner);}
+    catch(e){
+      if(session?.token===token)uiAlert('Não foi possível guardar o pagamento. Verifica o histórico antes de repetir. Referência '+body.reference);
+      return;
+    }
+    if(session?.token!==token)return;
     updateSyncBadge();
     resetPayForms();
     showSuccess('Pagamento pendente',amount,body.reference,'Passageiros',String(pax),'Canal',channel==='qr'?'QR Code':'Matrícula',plate,
       '⏳ Pendente · sem internet');
-    showToast('📵 Sem internet','O pagamento será cobrado quando voltar a ligação. Mostra ao motorista que está pendente.');
+    showToast('📵 Sem internet','Ainda sem confirmação. Verifica o histórico quando a ligação voltar.');
     renderPassengerHistory();
   };
   if(!isOnline){await queueOffline();return;}
   let r;
   try{r=await api('/transactions',{method:'POST',body});}
   catch(e){await queueOffline();return;}
+  if(session?.token!==token)return;
   if(!r.ok){uiAlert('❌ '+errPt(r,'O pagamento não foi concluído.'));if(r.status===400)loadPassengerData();return;}
   resetPayForms();
   const t=r.data;
@@ -1638,7 +1707,7 @@ async function updateName(){
 
 // Conta bancária / método de pagamento: por agora só guardados neste telemóvel
 // (a API ainda não tem liquidação bancária).
-function bankKey(k){return k+'_'+(session?.user?.id||'x');}
+function bankKey(k){return (DEMO?'demo_':'')+k+'_'+(session?.user?.id||'x');}
 function loadBankPanel(){
   const saved=ld(bankKey('yp_bank_driver'));
   const section=document.getElementById('bank-current-section');
@@ -1791,7 +1860,7 @@ async function loadHistoryPanel(){
 // ═════════════ MODO OFFLINE ═════════════
 // Só pagamentos de passageiros entram na fila. Cada um tem uma `reference`
 // única, por isso reenviar é seguro: o servidor nunca cobra duas vezes.
-const DB_NAME='yelapay_offline';
+const DB_NAME=DEMO?'yelapay_demo_offline':'yelapay_live_offline_v3';
 const DB_VERSION=2;
 let db=null;
 let isOnline=navigator.onLine;
@@ -1810,12 +1879,13 @@ function openDB(){
     req.onerror=()=>reject(req.error);
   });
 }
-async function saveOfflineTxn(body){
+async function saveOfflineTxn(body,owner){
   if(!db)await openDB();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction('pending_txns','readwrite');
-    const req=tx.objectStore('pending_txns').add({...body,owner:session?.user?.id,created_at:new Date().toISOString()});
-    req.onsuccess=()=>resolve(req.result);
+    const req=tx.objectStore('pending_txns').add({...body,owner,created_at:new Date().toISOString()});
+    tx.oncomplete=()=>resolve(req.result);
+    tx.onabort=()=>reject(tx.error);
     req.onerror=()=>reject(req.error);
   });
 }
@@ -1841,15 +1911,18 @@ async function markSynced(localId){
 
 let syncing=false;
 async function syncNow(){
-  if(!session||syncing)return;
+  if(session?.user?.role!=='passenger'||syncing)return;
+  const {token,user:{id:payer}}=session;
   if(!isOnline){showOfflineBanner('offline');return;}
-  const pending=(await getPendingTxns()).filter(p=>p.owner===session.user.id);
-  if(pending.length===0){updateSyncBadge();hideOfflineBanner();return;}
   syncing=true;
-  showOfflineBanner('syncing','A sincronizar '+pending.length+' pagamento(s)...');
   let synced=0,failed=[],retry=0;
   try{
+    const pending=(await getPendingTxns()).filter(p=>p.owner===payer);
+    if(session?.token!==token)return;
+    if(pending.length===0){updateSyncBadge();hideOfflineBanner();return;}
+    showOfflineBanner('syncing','A sincronizar '+pending.length+' pagamento(s)...');
     for(const p of pending){
+      if(session?.token!==token)return;
       const {localId,owner,created_at,...body}=p;
       let r;
       try{r=await api('/transactions',{method:'POST',body});}
@@ -1859,8 +1932,13 @@ async function syncNow(){
       else if(r.status>=500||r.status===429){retry++;}       // problema temporário
       else{await markSynced(localId);failed.push({plate:body.driver_plate,amount:body.amount,msg:errPt(r)});} // recusado de vez
     }
-  }finally{syncing=false;}
+  }finally{
+    syncing=false;
+    if(session?.token!==token)hideOfflineBanner();
+  }
+  if(session?.token!==token)return;
   await updateSyncBadge();
+  if(session?.token!==token)return;
   if(failed.length){
     hideOfflineBanner();
     uiAlert('⚠️ '+failed.length+' pagamento(s) feitos sem internet não foram cobrados:\n\n'+

@@ -14,11 +14,16 @@ describe("ride payment (POST /transactions)", () => {
     await createVehicle(driver.id, "LD-12-34-AB");
     const p = await createUser("passenger", { balance: "1000.00" });
 
+    const charge = { plate: "LD-12-34-AB", pax: 2, valPerPax: 250 };
+    await api().post("/api/charges").set(auth(p)).send(charge).expect(403);
+    await api().post("/api/charges").set(auth(other)).send(charge).expect(404);
+    const qr = await api().post("/api/charges").set(auth(driver)).send(charge).expect(201);
+    const reference = qr.body.reference;
     const res = await api()
       .post("/api/transactions")
       .set(auth(p))
       .send({
-        reference: ref(),
+        reference,
         driver_plate: "ld 12 34 ab", // normalised server-side
         amount: 500,
         pax: 2,
@@ -46,6 +51,26 @@ describe("ride payment (POST /transactions)", () => {
     expect(await balanceOf(p.walletId)).toBe("500.00");
     expect(await balanceOf(driver.walletId)).toBe("500.00");
     expect(await balanceOf(other.walletId)).toBe("0.00");
+  });
+
+  it("rejects changed or expired QR charges without moving money", async () => {
+    const d = await createUser("driver");
+    const plate = "LD-11-22-AB";
+    await createVehicle(d.id, plate);
+    const p = await createUser("passenger", { balance: "500.00" });
+    const qr = await api().post("/api/charges").set(auth(d)).send({ plate, pax: 1, valPerPax: 200 }).expect(201);
+    const reference = qr.body.reference;
+    const body = { reference, amount: 200, pax: 1, val_per_pax: 200, channel: "qr", driver_plate: plate };
+    for (const change of [
+      { amount: 300, val_per_pax: 300 }, { pax: 2, val_per_pax: 100 }, { channel: "manual" },
+      { reference: reference.replace(/\d{13}/, "1000000000000") }, { reference: ref() },
+    ]) {
+      await api().post("/api/transactions").set(auth(p)).send({ ...body, ...change }).expect(400);
+    }
+    expect(await balanceOf(p.walletId)).toBe("500.00");
+    await api().post("/api/transactions").set(auth(p)).send(body).expect(201);
+    await api().post("/api/transactions").set(auth(p)).send(body).expect(200);
+    expect(await balanceOf(d.walletId)).toBe("200.00");
   });
 
   it("refuses when balance is insufficient and records nothing", async () => {
@@ -90,6 +115,22 @@ describe("ride payment (POST /transactions)", () => {
     const other = await createUser("passenger", { balance: "1000.00" });
     await api().post("/api/transactions").set(auth(other)).send(body).expect(409);
     expect(await balanceOf(other.walletId)).toBe("1000.00");
+  });
+
+  it("replays the final balance once and rejects changed payment details", async () => {
+    const d = await createUser("driver");
+    await createVehicle(d.id, "LD-11-11-AA");
+    const p = await createUser("passenger", { balance: "200.00" });
+    const body = { reference: ref(), driver_plate: "LD-11-11-AA", amount: 200 };
+    const send = (changes = {}) => api().post("/api/transactions").set(auth(p)).send({ ...body, ...changes });
+    const results = await Promise.all([send(), send(), send()]);
+    expect(results.map(r => r.status).sort()).toEqual([200, 200, 201]);
+    await send({ driver_plate: "ld 11 11 aa" }).expect(200);
+    for (const change of [{ amount: 100 }, { driver_plate: "LD-22-11-AA" }, { pax: 2 }, { channel: "qr" }]) {
+      await send(change).expect(409);
+    }
+    expect(await balanceOf(p.walletId)).toBe("0.00");
+    expect(await balanceOf(d.walletId)).toBe("200.00");
   });
 
   it("only shows each user their own transactions", async () => {
