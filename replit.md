@@ -109,10 +109,11 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
 
-## Deploy (Render)
+## Deploy (Replit + Neon)
 
-- Build command: `pnpm install --frozen-lockfile && pnpm run build && pnpm run db:migrate:deploy`
-- Start command: `pnpm start`
-- Environment: `DATABASE_URL`, `SESSION_SECRET` (long random string), `NODE_ENV=production`; optional `COMMISSION_RATE` (default 0.015)
-- `db:migrate:deploy` (`lib/db/scripts/migrate-deploy.mjs`) runs in one transaction and is safe on every deploy: it converts old vehicle types, adds missing constraints, and stops without changing anything if existing rows would break them (the build then fails and the previous version keeps running)
-- First admin: set `ADMIN_PHONE` (+244…) and `ADMIN_PIN` (6 digits, not trivial) for one deploy, then remove both
+- The API is published from Replit (`artifacts/api-server/.replit-artifact/artifact.toml`); the production database is Replit's Neon Postgres (`DATABASE_URL`)
+- Production run: `node lib/db/scripts/migrate-deploy.mjs && node artifacts/api-server/dist/index.mjs`. The migration runs in one transaction and is safe on every start: it converts old vehicle types, adds missing constraints, and stops without changing anything if existing rows would break them (the server then does not start and the publish fails)
+- `scripts/post-merge.sh` runs the same migration on the development database before `drizzle-kit push`
+- Deployment secrets: `SESSION_SECRET` (long random string); optional `COMMISSION_RATE` (default 0.015)
+- First admin: set `ADMIN_PHONE` (+244…) and `ADMIN_PIN` (6 digits, not trivial) as deployment secrets for one publish, then remove both
+- Elsewhere (e.g. Render): build `pnpm install --frozen-lockfile && pnpm run build && pnpm run db:migrate:deploy`, start `pnpm start`

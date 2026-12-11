@@ -21,8 +21,12 @@ args = ["pnpm", "--filter", "@workspace/api-server", "run", "build"]
 NODE_ENV = "production"
 
 [services.production.run]
-# we don't run through pnpm to make startup faster in production
-args = ["node", "--enable-source-maps", "artifacts/api-server/dist/index.mjs"]
+# Before starting, bring the production database (Neon) up to the schema's
+# constraints. Idempotent and quick; if existing rows break a constraint it
+# exits without changing anything and the server does not start, so the
+# failed publish is visible instead of the API running on a half-migrated DB.
+# We don't run through pnpm to make startup faster in production.
+args = ["sh", "-c", "node lib/db/scripts/migrate-deploy.mjs && exec node --enable-source-maps artifacts/api-server/dist/index.mjs"]
 
 [services.production.run.env]
 PORT = "8080"
