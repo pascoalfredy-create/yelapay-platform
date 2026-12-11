@@ -35,7 +35,7 @@ export async function createUser(
   const phone = nextPhone();
   const [user] = await db
     .insert(usersTable)
-    .values({ phone, name: `${role} ${phone}`, role, status: opts.status ?? "active", pin: await hashPin("1234") })
+    .values({ phone, name: `${role} ${phone}`, role, status: opts.status ?? "active", pin: await hashPin("123456") })
     .returning();
   const [wallet] = await db
     .insert(walletsTable)
@@ -47,7 +47,7 @@ export async function createUser(
 export async function createVehicle(driverId: number, plate: string, routeId?: number) {
   const [v] = await db
     .insert(vehiclesTable)
-    .values({ driverId, plate, type: "candongueiro", capacity: 15, status: "active", routeId })
+    .values({ driverId, plate, type: "taxi", capacity: 15, status: "active", routeId })
     .returning();
   return v;
 }

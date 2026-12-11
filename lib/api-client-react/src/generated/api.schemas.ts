@@ -57,7 +57,10 @@ export interface UserInput {
   /** @minLength 1 */
   name: string;
   role: UserInputRole;
-  /** @pattern ^[0-9]{4,6}$ */
+  /**
+     * Exactly 6 digits
+     * @pattern ^[0-9]{6}$
+     */
   pin?: string;
 }
 
@@ -73,7 +76,10 @@ export interface UserUpdate {
   /** @minLength 1 */
   name?: string;
   status?: UserUpdateStatus;
-  /** @pattern ^[0-9]{4,6}$ */
+  /**
+     * Exactly 6 digits
+     * @pattern ^[0-9]{6}$
+     */
   pin?: string;
 }
 
@@ -282,9 +288,8 @@ export type VehicleType = typeof VehicleType[keyof typeof VehicleType];
 
 
 export const VehicleType = {
-  candongueiro: 'candongueiro',
-  kupapata: 'kupapata',
   taxi: 'taxi',
+  moto: 'moto',
 } as const;
 
 export type VehicleStatus = typeof VehicleStatus[keyof typeof VehicleStatus];
@@ -312,9 +317,8 @@ export type VehicleInputType = typeof VehicleInputType[keyof typeof VehicleInput
 
 
 export const VehicleInputType = {
-  candongueiro: 'candongueiro',
-  kupapata: 'kupapata',
   taxi: 'taxi',
+  moto: 'moto',
 } as const;
 
 export interface VehicleInput {
@@ -332,9 +336,8 @@ export type VehicleUpdateType = typeof VehicleUpdateType[keyof typeof VehicleUpd
 
 
 export const VehicleUpdateType = {
-  candongueiro: 'candongueiro',
-  kupapata: 'kupapata',
   taxi: 'taxi',
+  moto: 'moto',
 } as const;
 
 export type VehicleUpdateStatus = typeof VehicleUpdateStatus[keyof typeof VehicleUpdateStatus];
@@ -421,7 +424,10 @@ export interface TripPayment {
 export interface LoginInput {
   /** @minLength 9 */
   phone: string;
-  /** @pattern ^[0-9]{4,6}$ */
+  /**
+     * Exactly 6 digits
+     * @pattern ^[0-9]{6}$
+     */
   pin: string;
 }
 
@@ -438,7 +444,10 @@ export interface RegisterInput {
   phone: string;
   /** @minLength 1 */
   name: string;
-  /** @pattern ^[0-9]{4,6}$ */
+  /**
+     * Exactly 6 digits
+     * @pattern ^[0-9]{6}$
+     */
   pin: string;
   role: RegisterInputRole;
 }
@@ -451,14 +460,20 @@ export interface AuthToken {
 export interface SetupPinInput {
   /** @minLength 9 */
   phone: string;
-  /** @pattern ^[0-9]{4,6}$ */
+  /**
+     * Exactly 6 digits
+     * @pattern ^[0-9]{6}$
+     */
   pin: string;
 }
 
 export interface SetPinInput {
   /** The current PIN (required to change) */
   currentPin: string;
-  /** @pattern ^[0-9]{4,6}$ */
+  /**
+     * Exactly 6 digits
+     * @pattern ^[0-9]{6}$
+     */
   pin: string;
 }
 
@@ -551,9 +566,8 @@ export type ListVehiclesType = typeof ListVehiclesType[keyof typeof ListVehicles
 
 
 export const ListVehiclesType = {
-  candongueiro: 'candongueiro',
-  kupapata: 'kupapata',
   taxi: 'taxi',
+  moto: 'moto',
 } as const;
 
 export type ListTripsParams = {

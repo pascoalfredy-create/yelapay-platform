@@ -11,6 +11,9 @@ export interface UserUpdate {
   /** @minLength 1 */
   name?: string;
   status?: UserUpdateStatus;
-  /** @pattern ^[0-9]{4,6}$ */
+  /**
+     * Exactly 6 digits
+     * @pattern ^[0-9]{6}$
+     */
   pin?: string;
 }

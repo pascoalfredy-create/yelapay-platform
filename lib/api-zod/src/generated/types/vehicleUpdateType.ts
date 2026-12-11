@@ -10,7 +10,6 @@ export type VehicleUpdateType = typeof VehicleUpdateType[keyof typeof VehicleUpd
 
 
 export const VehicleUpdateType = {
-  candongueiro: 'candongueiro',
-  kupapata: 'kupapata',
   taxi: 'taxi',
+  moto: 'moto',
 } as const;

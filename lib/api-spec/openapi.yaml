@@ -23,7 +23,7 @@ tags:
   - name: routes
     description: Transport route management
   - name: vehicles
-    description: Vehicle (candongueiro/kupapata) management
+    description: Vehicle (taxi/moto) management
   - name: trips
     description: Trip lifecycle management
   - name: stats
@@ -672,7 +672,7 @@ paths:
           name: type
           schema:
             type: string
-            enum: [candongueiro, kupapata, taxi]
+            enum: [taxi, moto]
       responses:
         "200":
           description: List of vehicles
@@ -1015,7 +1015,8 @@ components:
           enum: [passenger, driver, admin]
         pin:
           type: string
-          pattern: "^[0-9]{4,6}$"
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
 
     UserUpdate:
       type: object
@@ -1028,7 +1029,8 @@ components:
           enum: [active, suspended]
         pin:
           type: string
-          pattern: "^[0-9]{4,6}$"
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
 
     # ── Wallets ──
     Wallet:
@@ -1267,7 +1269,7 @@ components:
           type: string
         type:
           type: string
-          enum: [candongueiro, kupapata, taxi]
+          enum: [taxi, moto]
         capacity:
           type: integer
         status:
@@ -1294,7 +1296,7 @@ components:
           minLength: 1
         type:
           type: string
-          enum: [candongueiro, kupapata, taxi]
+          enum: [taxi, moto]
         capacity:
           type: integer
           minimum: 1
@@ -1308,7 +1310,7 @@ components:
           type: string
         type:
           type: string
-          enum: [candongueiro, kupapata, taxi]
+          enum: [taxi, moto]
         capacity:
           type: integer
           minimum: 1
@@ -1399,7 +1401,8 @@ components:
           minLength: 9
         pin:
           type: string
-          pattern: "^[0-9]{4,6}$"
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
 
     RegisterInput:
       type: object
@@ -1413,7 +1416,8 @@ components:
           minLength: 1
         pin:
           type: string
-          pattern: "^[0-9]{4,6}$"
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
         role:
           type: string
           enum: [passenger, driver]
@@ -1436,7 +1440,8 @@ components:
           minLength: 9
         pin:
           type: string
-          pattern: "^[0-9]{4,6}$"
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
 
     SetPinInput:
       type: object
@@ -1447,7 +1452,8 @@ components:
           description: The current PIN (required to change)
         pin:
           type: string
-          pattern: "^[0-9]{4,6}$"
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
 
     # ── Stats ──
     PlatformStats:

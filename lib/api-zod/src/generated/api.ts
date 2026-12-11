@@ -22,12 +22,12 @@ export const HealthCheckResponse = zod.object({
  */
 export const loginBodyPhoneMin = 9;
 
-export const loginBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
+export const loginBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 
 export const LoginBody = zod.object({
   "phone": zod.string().min(loginBodyPhoneMin),
-  "pin": zod.string().regex(loginBodyPinRegExp)
+  "pin": zod.string().regex(loginBodyPinRegExp).describe('Exactly 6 digits')
 })
 
 export const LoginResponse = zod.object({
@@ -51,13 +51,13 @@ export const LoginResponse = zod.object({
 export const registerBodyPhoneMin = 9;
 
 
-export const registerBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
+export const registerBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 
 export const RegisterBody = zod.object({
   "phone": zod.string().min(registerBodyPhoneMin),
   "name": zod.string().min(1),
-  "pin": zod.string().regex(registerBodyPinRegExp),
+  "pin": zod.string().regex(registerBodyPinRegExp).describe('Exactly 6 digits'),
   "role": zod.enum(['passenger', 'driver'])
 })
 
@@ -82,12 +82,12 @@ export const GetMeResponse = zod.object({
  */
 export const setupPinBodyPhoneMin = 9;
 
-export const setupPinBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
+export const setupPinBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 
 export const SetupPinBody = zod.object({
   "phone": zod.string().min(setupPinBodyPhoneMin),
-  "pin": zod.string().regex(setupPinBodyPinRegExp)
+  "pin": zod.string().regex(setupPinBodyPinRegExp).describe('Exactly 6 digits')
 })
 
 export const SetupPinResponse = zod.object({
@@ -108,12 +108,12 @@ export const SetupPinResponse = zod.object({
 /**
  * @summary Change the PIN for the authenticated user
  */
-export const setPinBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
+export const setPinBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 
 export const SetPinBody = zod.object({
   "currentPin": zod.string().describe('The current PIN (required to change)'),
-  "pin": zod.string().regex(setPinBodyPinRegExp)
+  "pin": zod.string().regex(setPinBodyPinRegExp).describe('Exactly 6 digits')
 })
 
 export const SetPinResponse = zod.object({
@@ -156,14 +156,14 @@ export const ListUsersResponse = zod.array(ListUsersResponseItem)
 export const createUserBodyPhoneMin = 9;
 
 
-export const createUserBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
+export const createUserBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 
 export const CreateUserBody = zod.object({
   "phone": zod.string().min(createUserBodyPhoneMin),
   "name": zod.string().min(1),
   "role": zod.enum(['passenger', 'driver', 'admin']),
-  "pin": zod.string().regex(createUserBodyPinRegExp).optional()
+  "pin": zod.string().regex(createUserBodyPinRegExp).optional().describe('Exactly 6 digits')
 })
 
 
@@ -194,13 +194,13 @@ export const UpdateUserParams = zod.object({
 })
 
 
-export const updateUserBodyPinRegExp = new RegExp('^[0-9]{4,6}$');
+export const updateUserBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 
 export const UpdateUserBody = zod.object({
   "name": zod.string().min(1).optional(),
   "status": zod.enum(['active', 'suspended']).optional(),
-  "pin": zod.string().regex(updateUserBodyPinRegExp).optional()
+  "pin": zod.string().regex(updateUserBodyPinRegExp).optional().describe('Exactly 6 digits')
 })
 
 export const UpdateUserResponse = zod.object({
@@ -524,14 +524,14 @@ export const ListVehiclesQueryParams = zod.object({
   "driverId": zod.coerce.number().optional(),
   "routeId": zod.coerce.number().optional(),
   "status": zod.enum(['active', 'inactive']).optional(),
-  "type": zod.enum(['candongueiro', 'kupapata', 'taxi']).optional()
+  "type": zod.enum(['taxi', 'moto']).optional()
 })
 
 export const ListVehiclesResponseItem = zod.object({
   "id": zod.number(),
   "driverId": zod.number(),
   "plate": zod.string(),
-  "type": zod.enum(['candongueiro', 'kupapata', 'taxi']),
+  "type": zod.enum(['taxi', 'moto']),
   "capacity": zod.number(),
   "status": zod.enum(['active', 'inactive']),
   "routeId": zod.number().nullish(),
@@ -551,7 +551,7 @@ export const ListVehiclesResponse = zod.array(ListVehiclesResponseItem)
 export const CreateVehicleBody = zod.object({
   "driverId": zod.number().optional().describe('Admins only; drivers always register vehicles to themselves'),
   "plate": zod.string().min(1),
-  "type": zod.enum(['candongueiro', 'kupapata', 'taxi']),
+  "type": zod.enum(['taxi', 'moto']),
   "capacity": zod.number().min(1),
   "routeId": zod.number().optional()
 })
@@ -568,7 +568,7 @@ export const GetVehicleResponse = zod.object({
   "id": zod.number(),
   "driverId": zod.number(),
   "plate": zod.string(),
-  "type": zod.enum(['candongueiro', 'kupapata', 'taxi']),
+  "type": zod.enum(['taxi', 'moto']),
   "capacity": zod.number(),
   "status": zod.enum(['active', 'inactive']),
   "routeId": zod.number().nullish(),
@@ -589,7 +589,7 @@ export const UpdateVehicleParams = zod.object({
 
 export const UpdateVehicleBody = zod.object({
   "plate": zod.string().optional(),
-  "type": zod.enum(['candongueiro', 'kupapata', 'taxi']).optional(),
+  "type": zod.enum(['taxi', 'moto']).optional(),
   "capacity": zod.number().min(1).optional(),
   "status": zod.enum(['active', 'inactive']).optional(),
   "routeId": zod.number().optional(),
@@ -600,7 +600,7 @@ export const UpdateVehicleResponse = zod.object({
   "id": zod.number(),
   "driverId": zod.number(),
   "plate": zod.string(),
-  "type": zod.enum(['candongueiro', 'kupapata', 'taxi']),
+  "type": zod.enum(['taxi', 'moto']),
   "capacity": zod.number(),
   "status": zod.enum(['active', 'inactive']),
   "routeId": zod.number().nullish(),

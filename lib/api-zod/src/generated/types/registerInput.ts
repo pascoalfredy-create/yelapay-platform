@@ -12,7 +12,10 @@ export interface RegisterInput {
   phone: string;
   /** @minLength 1 */
   name: string;
-  /** @pattern ^[0-9]{4,6}$ */
+  /**
+     * Exactly 6 digits
+     * @pattern ^[0-9]{6}$
+     */
   pin: string;
   role: RegisterInputRole;
 }

@@ -10,7 +10,6 @@ export type ListVehiclesType = typeof ListVehiclesType[keyof typeof ListVehicles
 
 
 export const ListVehiclesType = {
-  candongueiro: 'candongueiro',
-  kupapata: 'kupapata',
   taxi: 'taxi',
+  moto: 'moto',
 } as const;

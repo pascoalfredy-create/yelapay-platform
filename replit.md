@@ -1,6 +1,6 @@
 # YelaPay+
 
-A REST API backend for YelaPay+, a digital payment platform for informal transport (candongueiros, kupapatas, taxis) in Angola. Passengers and drivers transact in AOA (Angolan Kwanza) via digital wallets.
+A REST API backend for YelaPay+, a digital payment platform for informal transport (taxis and motos) in Angola. Passengers and drivers transact in AOA (Angolan Kwanza) via digital wallets.
 
 ## Run & Operate
 
@@ -42,6 +42,8 @@ A REST API backend for YelaPay+, a digital payment platform for informal transpo
 - `POST /transactions` is idempotent on `reference` (unique), so the offline queue can retry safely
 - Platform commission is recorded on the ride transaction for settlement; the driver wallet is credited the gross amount
 - Route fare is always the trip payment amount
+- PINs are exactly 6 digits everywhere (register, login, set-pin, admin create/reset), stored as bcrypt hashes
+- Vehicle types are `taxi` or `moto` (CHECK constraint); run `lib/db/sql/migrate-vehicle-types.sql` before pushing the schema to a database with old `candongueiro`/`kupapata` rows
 - Numeric DB fields (`balance`, `amount`, `fare`) are serialized to `number` in JSON responses (not strings)
 
 ## Product
@@ -50,7 +52,7 @@ A REST API backend for YelaPay+, a digital payment platform for informal transpo
 - **Wallets** — each user has one digital wallet in AOA; supports top-up and peer transfer
 - **Transactions** — immutable ledger of all wallet movements (topup, payment, transfer)
 - **Routes** — named transport routes with origin, destination, fare, and distance
-- **Vehicles** — candongueiros, kupapatas, and taxis registered to drivers
+- **Vehicles** — taxis and motos registered to drivers
 - **Trips** — a driver starts a trip on a route; passengers pay to board; trip is ended when complete
 - **Stats** — platform-level dashboard aggregates (users, trips, volume, balances)
 
