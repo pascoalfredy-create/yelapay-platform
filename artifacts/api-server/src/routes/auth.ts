@@ -1,5 +1,6 @@
+import { allowAttempts } from "../lib/attempts";
 import { Router, type IRouter } from "express";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, usersTable, walletsTable } from "@workspace/db";
 import { LoginBody, RegisterBody, SetPinBody, SetupPinBody } from "@workspace/api-zod";
 import { signToken, hashPin, verifyPin } from "../lib/auth";
@@ -26,28 +27,18 @@ router.post("/auth/login", async (req, res): Promise<void> => {
 
   const { phone, pin } = parsed.data;
 
-  const [user] = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.phone, phone));
-
-  if (!user) {
-    res.status(401).json({ error: "Invalid phone or PIN" });
+  const client = req.get("CF-Connecting-IP") ?? req.ip ?? "unknown";
+  if (!(await allowAttempts("login-ip", client, 120)) ||
+      !(await allowAttempts("login-phone", phone.replace(/\D/g, "").slice(-9), 12))) {
+    res.set("Retry-After", "900").status(429).json({error:"Too many attempts"});
     return;
   }
 
-  if (!user.pin) {
-    res.status(401).json({ error: "No PIN set. Use /auth/setup-pin to create one." });
-    return;
-  }
-
-  if (user.status === "suspended") {
-    res.status(401).json({ error: "Account is suspended" });
-    return;
-  }
-
-  const valid = await verifyPin(pin, user.pin);
-  if (!valid) {
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.phone, phone));
+  // Equalize verification work for missing accounts.
+  const dummy = "$2b$10$KqqSwRd0j7ByORRSlOVp9.SNaxkGCzx7X3VkZQqwnY8FBPxstIPp2";
+  const valid = await verifyPin(pin, user?.pin ?? dummy);
+  if (!user?.pin || user.status !== "active" || !valid) {
     res.status(401).json({ error: "Invalid phone or PIN" });
     return;
   }
@@ -95,8 +86,7 @@ router.post("/auth/register", async (req, res): Promise<void> => {
 
 /**
  * POST /auth/setup-pin
- * Set a PIN for the first time (no existing PIN on account).
- * Returns a JWT so the user is immediately logged in.
+ * Disabled: a phone number alone cannot authorize PIN setup.
  */
 router.post("/auth/setup-pin", async (req, res): Promise<void> => {
   const parsed = SetupPinBody.safeParse(req.body);
@@ -105,39 +95,7 @@ router.post("/auth/setup-pin", async (req, res): Promise<void> => {
     return;
   }
 
-  const { phone, pin } = parsed.data;
-
-  const [user] = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.phone, phone));
-
-  if (!user) {
-    res.status(404).json({ error: "User not found" });
-    return;
-  }
-
-  if (user.pin) {
-    res.status(400).json({ error: "PIN already set. Use /auth/set-pin to change it." });
-    return;
-  }
-
-  if (user.status === "suspended") {
-    res.status(400).json({ error: "Account is suspended" });
-    return;
-  }
-
-  const hashedPin = await hashPin(pin);
-  const [updated] = await db
-    .update(usersTable)
-    .set({ pin: hashedPin })
-    .where(and(eq(usersTable.id, user.id), eq(usersTable.status, "active"), isNull(usersTable.pin)))
-    .returning();
-
-  if (!updated) { res.status(409).json({ error: "Account changed. Sign in again." }); return; }
-
-  const token = signToken({ userId: updated.id, role: updated.role, sessionVersion: updated.sessionVersion });
-  res.json({ token, user: stripPin(updated) });
+  res.status(403).json({ error: "Use account recovery or contact support." });
 });
 
 /**
@@ -180,7 +138,7 @@ router.post("/auth/set-pin", requireAuth, async (req, res): Promise<void> => {
   }
 
   if (!user.pin) {
-    res.status(400).json({ error: "No PIN set. Use /auth/setup-pin first." });
+    res.status(400).json({ error: "No PIN set. Use account recovery." });
     return;
   }
 

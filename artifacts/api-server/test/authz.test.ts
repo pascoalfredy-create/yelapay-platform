@@ -163,3 +163,10 @@ it("checks schema connectivity without exposing account data", async () => {
   expect(res.body).toEqual({ status: "ok" });
   expect(res.headers["cache-control"]).toBe("no-store");
 });
+
+it("limits repeated login attempts and returns a neutral error for an unknown account", async () => {
+  const login=()=>api().post("/api/auth/login").send({phone:"+244900888123",pin:"999999"});
+  await login().expect(401,{error:"Invalid phone or PIN"});
+  for(let i=0;i<11;i++) await login().expect(401);
+  await login().expect(429);
+});

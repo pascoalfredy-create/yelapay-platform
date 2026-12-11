@@ -545,7 +545,7 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
       </div>
       <div style="padding:0 16px;">
         <div class="today lift">
-          <div class="card-hdr" style="margin-bottom:10px;"><div class="card-title">Resumo</div><div class="card-aside" id="d-balance">Saldo na carteira: —</div></div>
+          <div class="card-hdr" style="margin-bottom:10px;"><div class="card-title">Resumo</div><div class="card-aside" id="d-balance">Saldo interno no YelaPay+: —</div></div>
           <div class="stat-row">
             <div class="stat"><div class="stat-val" id="d-pax">0</div><div class="stat-lbl">Passageiros</div></div>
             <div class="stat"><div class="stat-val" id="d-txns">0</div><div class="stat-lbl">Pagamentos</div></div>
@@ -1289,7 +1289,7 @@ function renderDriverHome(){
   setText('d-pax',t.pax);
   setText('d-txns',t.count);
   setText('d-avg',akz(t.avg));
-  setText('d-balance','Saldo na carteira: '+(wallet?akz(wallet.balance):'—'));
+  setText('d-balance','Saldo interno no YelaPay+: '+(wallet?akz(wallet.balance):'—'));
   const box=document.getElementById('d-txn-list');
   if(!box)return;
   if(dTxns.length===0){box.innerHTML='<div class="empty">Sem pagamentos ainda.<br>Toca em <strong>Nova cobrança</strong> para receber o primeiro.</div>';return;}
@@ -1888,7 +1888,7 @@ function loadReportsPanel(){
       <div class="report-ic tag-in">${t.channel==='qr'?'QR':'MAT.'}</div>
       <div class="report-info">
         <div class="report-name">${pax} passageiro${pax!==1?'s':''} · ${esc(akz(t.val_per_pax||t.amount))}/pessoa</div>
-        <div class="report-sub">${esc(dt)} · comissão ${esc(akz(t.commission))}</div>
+        <div class="report-sub">${esc(dt)} · Recebimento interno</div>
       </div>
       <div class="report-amt">+${esc(akz(t.amount))}</div>
     </div>`;

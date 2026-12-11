@@ -98,3 +98,21 @@ describe("transfer", () => {
     expect(total).toBe(2000);
   });
 });
+
+it("replays a keyed top-up and transfer without repeating either movement", async () => {
+  const admin=await createUser("admin");
+  const payer=await createUser("passenger");
+  const driver=await createUser("driver");
+  const key="audit-operation-0001";
+  const topup=(amount:number)=>api().post("/api/wallets/"+payer.walletId+"/topup").set(auth(admin))
+    .set("Idempotency-Key",key).send({amount});
+  await Promise.all([topup(500).expect(200),topup(500).expect(200)]);
+  await topup(501).expect(409);
+  const send=(amount:number)=>api().post("/api/wallets/transfer").set(auth(payer)).set("Idempotency-Key",key)
+    .send({fromWalletId:payer.walletId,toWalletId:driver.walletId,amount});
+  const [a,b]=await Promise.all([send(300).expect(200),send(300).expect(200)]);
+  expect(a.body.id).toEqual(b.body.id);
+  await send(301).expect(409);
+  expect(await balanceOf(payer.walletId)).toBe("200.00");
+  expect(await balanceOf(driver.walletId)).toBe("300.00");
+});

@@ -141,7 +141,7 @@
     var txn = {
       id: db.seq.txn++, reference: body.reference, driverId: driver.id, driverName: driver.name,
       driverPlate: vehicle.plate, passengerId: payer.id, amount: cents,
-      commission: Math.ceil((cents * COMMISSION_RATE) / 100) * 100,
+      commission: Math.round(cents * COMMISSION_RATE),
       channel: body.channel === 'qr' ? 'qr' : 'manual', status: 'completed', pax: pax,
       valPerPax: vpp != null ? vpp : Math.round(cents / pax), createdAt: ts,
     };

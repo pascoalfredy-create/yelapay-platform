@@ -431,9 +431,9 @@ tr:hover td{background:#f5f8fb}
             <div class="card-trend trend-up" id="ov-revenue-trend">↑ A carregar...</div>
           </div>
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">%</div>Comissões YelaPay+</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">%</div>Comissões calculadas</div>
             <div class="card-value" id="ov-commission" style="color:var(--gold)">0 AKZ</div>
-            <div class="card-trend trend-up" id="ov-commission-trend">↑ A nossa receita</div>
+            <div class="card-trend trend-up" id="ov-commission-trend">↑ Comissão calculada · sem confirmação bancária</div>
           </div>
           <div class="card">
             <div class="card-label"><div class="card-icon" style="background:var(--blue-bg)">PAX</div>Passageiros</div>
@@ -493,12 +493,12 @@ tr:hover td{background:#f5f8fb}
             <div class="card-trend trend-up">Total cobrado aos passageiros</div>
           </div>
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">%</div>Comissões (1,5%)</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">%</div>Comissões calculadas</div>
             <div class="card-value" id="rev-comm" style="color:var(--gold)">0 AKZ</div>
-            <div class="card-trend trend-up">Receita YelaPay+</div>
+            <div class="card-trend trend-up">Comissão calculada</div>
           </div>
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--blue-bg)">Kz</div>Líquido motoristas</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--blue-bg)">Kz</div>Líquido estimado dos motoristas</div>
             <div class="card-value" id="rev-net" style="color:var(--blue)">0 AKZ</div>
             <div class="card-trend" style="color:var(--text2)">Após comissão YelaPay+</div>
           </div>
@@ -525,9 +525,9 @@ tr:hover td{background:#f5f8fb}
       <div class="page" id="page-commissions">
         <div class="cards-grid" style="grid-template-columns:repeat(3,1fr);">
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">%</div>Comissões geradas</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">%</div>Comissões calculadas</div>
             <div class="card-value" id="comm-total" style="color:var(--gold)">0 AKZ</div>
-            <div class="card-trend trend-up">Receita YelaPay+</div>
+            <div class="card-trend trend-up">Comissão calculada</div>
           </div>
           <div class="card">
             <div class="card-label"><div class="card-icon" style="background:var(--green-bg)">📊</div>Taxa média efectiva</div>
@@ -636,27 +636,28 @@ tr:hover td{background:#f5f8fb}
 
       <!-- ══ LIQUIDAÇÕES ══ -->
       <div class="page" id="page-settlements">
+        <p style="padding:0 0 16px;color:var(--text2)">Visão de conciliação interna. Os valores líquidos são estimativas. O parceiro bancário ainda não confirma créditos em tempo real neste painel.</p>
         <div class="liq-summary">
           <div class="liq-card">
             <div class="liq-card-val" style="color:var(--red)" id="liq-pending-amt">0 AKZ</div>
-            <div class="liq-card-lbl">Pendente de liquidação</div>
+            <div class="liq-card-lbl">Líquido estimado do período</div>
           </div>
           <div class="liq-card">
             <div class="liq-card-val" style="color:var(--green2)" id="liq-paid-amt">0 AKZ</div>
-            <div class="liq-card-lbl">Liquidado este mês</div>
+            <div class="liq-card-lbl">Crédito bancário confirmado</div>
           </div>
           <div class="liq-card">
             <div class="liq-card-val" style="color:var(--blue)" id="liq-count">0</div>
-            <div class="liq-card-lbl">Motoristas a liquidar</div>
+            <div class="liq-card-lbl">Motoristas com pagamentos</div>
           </div>
         </div>
         <div class="table-card">
           <div class="table-hdr">
             <div class="table-title">Liquidações por motorista</div>
-            <span class="table-badge badge-red">Pendentes primeiro</span>
+            <span class="table-badge badge-red">Estimativas internas</span>
           </div>
           <table>
-            <thead><tr><th>Motorista</th><th>Matrícula</th><th>Período</th><th>Volume</th><th>Comissão YP+</th><th>A liquidar</th><th>Banco</th><th>Estado</th><th>Acção</th></tr></thead>
+            <thead><tr><th>Motorista</th><th>Matrícula</th><th>Período</th><th>Volume</th><th>Comissão YP+</th><th>Líquido estimado</th><th>Banco</th><th>Estado</th></tr></thead>
             <tbody id="settlements-table"></tbody>
           </table>
         </div>
@@ -774,6 +775,7 @@ let allTxns = [];
 let drivers = [];
 let apiRoutes = [];
 let apiStats = {};
+let financialDataReady = false;
 let isLoading = false;
 
 // Dados demo como fallback quando API não responde
@@ -817,20 +819,31 @@ function genDemoTxns(count) {
 }
 
 // ── CARREGAR DADOS DA API REAL ────────────────────────────────
+async function readTransactionPages(){
+  const rows=[];
+  for(let offset=0;;offset+=500){
+    const through=rows.length?'&throughId='+rows[0].id:'';
+    const page=await api('/transactions?limit=500&offset='+offset+(DEMO?'':through));
+    if(!page.ok||!Array.isArray(page.data))throw new Error('Histórico indisponível');
+    rows.push(...page.data);
+    if(DEMO||page.data.length<500)return {ok:true,data:rows};
+  }
+}
+
 async function loadAPIData() {
   const refresh = document.getElementById('refresh-data');
   if(refresh.disabled) return;
   refresh.disabled = true;
   showLoadingBanner('A carregar dados...');
   try {
-    const [usersR, vehiclesR, routesR, statsR, txnsR] = await Promise.all([
-      api('/users'), api('/vehicles'), api('/routes'), api('/stats'), api('/transactions?limit=500'),
+    const [usersR, vehiclesR, routesR, statsR, txnsR, routeFinanceR] = await Promise.all([
+      api('/users'), api('/vehicles'), api('/routes'), api('/stats'), readTransactionPages(), DEMO?{ok:true,data:[]}:api('/admin/route-finance'),
     ]);
     if(!adminToken) return; // sessão expirou a meio
 
-    const failed = [usersR,vehiclesR,routesR,statsR,txnsR].filter(r=>!r.ok);
+    const failed = [usersR,vehiclesR,routesR,statsR,txnsR,routeFinanceR].filter(r=>!r.ok);
     if(failed.length){
-      showErrorBanner('Erro ao carregar dados ('+failed.map(r=>r.status).join(', ')+'). '+(failed[0].data?.error||''));
+      throw new Error('Falha ao carregar a informação financeira.');
     }
 
     // ── Motoristas (utilizadores driver + o seu veículo) ──
@@ -852,22 +865,23 @@ async function loadAPIData() {
     });
 
     // ── Rotas ──
+    const routeFinance=new Map(routeFinanceR.data.map(row=>[row.routeId,row]));
     apiRoutes = (routesR.ok ? routesR.data : []).map(r=>({
       name: r.name || ((r.origin||'')+' → '+(r.destination||'')),
-      fare: r.fare, txns: 0, revenue: 0,
+      fare:r.fare, txns:routeFinance.get(r.id)?.trips??0, revenue:routeFinance.get(r.id)?.revenue??0,
     }));
 
     apiStats = statsR.ok ? statsR.data : {};
 
     // ── Transacções ──
     const raw = txnsR.ok && Array.isArray(txnsR.data) ? txnsR.data : [];
-    allTxns = raw.map(t=>{
+    allTxns = raw.filter(t=>t.status==='completed').map(t=>{
       const driver = drivers.find(d=>d.id===t.driver_id) || {
         id: t.driver_id||0, name: t.driver_name||'Motorista', plate: t.driver_plate||'—',
         type:'car', status:'active', phone:'—', bank:'—',
       };
       const amount = t.amount||0;
-      const commission = t.commission ?? Math.ceil(amount*COMM_RATE);
+      const commission = t.commission ?? 0;
       return {
         ref: t.reference || ('YP-'+t.id), driver, pax: t.pax||1, amount, commission,
         net: amount-commission, channel: t.channel||'manual',
@@ -883,9 +897,13 @@ async function loadAPIData() {
     }
 
     hideLoadingBanner();
-    showAPIBadge(failed.length===0);
+    financialDataReady=true;
+    document.getElementById('main-content').hidden=false;
+    showAPIBadge(true);
     initDashboard();
   } catch(err) {
+    financialDataReady=false;
+    document.getElementById('main-content').hidden=true;
     showAPIBadge(false);
     console.warn('API inacessível:', err);
     hideLoadingBanner();
@@ -1013,6 +1031,7 @@ function goPage(id){
       item.setAttribute('aria-current','page');
     }
   });
+  document.getElementById('main-content').hidden = !financialDataReady && id !== 'recovery';
   document.getElementById('main-content').scrollTop = 0;
   document.getElementById('page-title').textContent = pageTitles[id]||id;
   renderPage(id);
@@ -1279,12 +1298,11 @@ function renderSettlements(txns){
   const settlements=Object.values(byDriver);
   const totalPending=settlements.reduce((s,d)=>s+d.net,0);
   setText('liq-pending-amt',totalPending.toLocaleString('pt-PT')+' AKZ');
-  setText('liq-paid-amt','0 AKZ');
+  setText('liq-paid-amt','—');
   setText('liq-count',settlements.length);
   const tbody=document.getElementById('settlements-table');
   if(!tbody)return;
-  const now=new Date();
-  const period=now.toLocaleDateString('pt-PT',{month:'short',year:'numeric'});
+  const period=({day:'Hoje',week:'Últimos 7 dias',month:'Este mês'})[currentPeriod];
   tbody.innerHTML=settlements.sort((a,b)=>b.net-a.net).map(d=>`
     <tr>
       <td class="td-main">${esc(d.driver.name)}</td>
@@ -1294,23 +1312,9 @@ function renderSettlements(txns){
       <td class="td-gold">${d.commission.toLocaleString('pt-PT')} AKZ</td>
       <td class="td-main" style="font-weight:700;">${d.net.toLocaleString('pt-PT')} AKZ</td>
       <td style="color:var(--text3);font-size:12px;">${esc(d.driver.bank||'—')}</td>
-      <td><span class="status s-pending"><span class="status-dot"></span>Pendente</span></td>
-      <td><button class="pay-btn pay-btn-green" onclick='markPaid(this,${Number(d.driver.id)||0})'>Liquidar</button></td>
+      <td><span class="status s-pending"><span class="status-dot"></span>Sem confirmação bancária</span></td>
     </tr>`).join('');
 }
-
-function markPaid(btn, driverId){
-  const name=(drivers.find(d=>d.id===driverId)||{}).name||'motorista';
-  if(!confirm(`Confirmar liquidação para ${name}?`))return;
-  const row=btn.closest('tr');
-  row.querySelector('.status').className='status s-paid';
-  row.querySelector('.status-dot').className='status-dot';
-  row.querySelector('.status').innerHTML='<span class="status-dot" style="background:var(--blue)"></span>Liquidado';
-  btn.textContent='✓ Pago';
-  btn.className='pay-btn pay-btn-gold';
-  btn.onclick=null;
-}
-
 
 // ── ALERTAS ──────────────────────────────────────────────────
 function renderAlerts(){
@@ -1335,7 +1339,7 @@ function renderAlerts(){
   // Liquidações pendentes
   const totalPending = txns.reduce((s,t)=>s+t.net,0);
   if(totalPending>0){
-    alerts.push({type:'info',icon:'🏦',title:`Liquidações pendentes: ${totalPending.toLocaleString('pt-PT')} AKZ`,sub:`${drivers.length} motoristas aguardam liquidação · Processar via banco parceiro`,time:'Hoje',action:'Ver liquidações',actionClass:'aa-blue'});
+    alerts.push({type:'info',icon:'🏦',title:`Líquido estimado: ${totalPending.toLocaleString('pt-PT')} AKZ`,sub:`Créditos bancários ainda sem confirmação`,time:'Hoje',action:'Ver liquidações',actionClass:'aa-blue'});
   }
 
   // Transacções com valor anormal (>5000 AKZ)
@@ -1345,7 +1349,7 @@ function renderAlerts(){
   }
 
   // API status
-  alerts.push({type:'info',icon:'✅',title:'Sistema operacional',sub:`${DEMO?'Modo demo':'API ligada'} · ${allTxns.length} transacções carregadas`,time:'Agora',action:null});
+  alerts.push({type:'info',icon:'✅',title:'Dados do painel carregados',sub:`${DEMO?'Modo demo':'API ligada'} · ${allTxns.length} transacções carregadas`,time:'Agora',action:null});
 
   // Contar por tipo
   setText('alerts-critical',alerts.filter(a=>a.type==='critical').length);
@@ -1556,6 +1560,7 @@ async function renderRecoveryRequests(){
 let exportPeriodSel = 'day';
 
 function openExportModal(){
+  if(!financialDataReady){showNotification('Dados indisponíveis. Actualize o painel antes de exportar.');return;}
   document.getElementById('export-modal').classList.add('show');
 }
 function closeExportModal(){
@@ -1567,17 +1572,25 @@ function setExportPeriod(period,btn){
   btn.classList.add('active');
 }
 
+function csvRow(values){
+  return values.map(value=>{
+    const cell=String(value??'');
+    const safe=typeof value==='string'&&/^\s*[=+@-]|^[\t\r]/.test(cell)?"'"+cell:cell;
+    return '"'+safe.replace(/"/g,'""')+'"';
+  }).join(';');
+}
+
 function exportCSV(){
   const txns=exportPeriodSel==='all'?allTxns:filterByPeriod(allTxns,exportPeriodSel);
-  const header='Referencia,Motorista,Matricula,Passageiros,Valor (AKZ),Comissao YP+ (AKZ),Liquido Motorista (AKZ),Canal,Estado,Data,Hora\n';
-  const rows=txns.map(t=>[
+  const header='Referencia;Motorista;Matricula;Passageiros;Valor (AKZ);Comissao calculada (AKZ);Liquido estimado (AKZ);Canal;Estado;Data;Hora\n';
+  const rows=txns.map(t=>csvRow([
     t.ref, t.driver.name, t.driver.plate, t.pax,
     t.amount, t.commission, t.net,
     t.channel==='qr'?'QR Code':'Manual',
     'Concluído',
     t.date.toLocaleDateString('pt-PT'),
     t.date.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})
-  ].join(',')).join('\n');
+  ])).join('\n');
   downloadFile('YelaPay_Transaccoes_'+new Date().toISOString().slice(0,10)+'.csv', header+rows, 'text/csv');
   closeExportModal();
   showNotification('📊 Excel/CSV exportado com sucesso!');
@@ -1587,17 +1600,17 @@ function exportCommissions(){
   const txns=exportPeriodSel==='all'?allTxns:filterByPeriod(allTxns,exportPeriodSel);
   const byDriver={};
   txns.forEach(t=>{
-    if(!byDriver[t.driver.name]) byDriver[t.driver.name]={plate:t.driver.plate,txns:0,amount:0,commission:0};
-    byDriver[t.driver.name].txns++;
-    byDriver[t.driver.name].amount+=t.amount;
-    byDriver[t.driver.name].commission+=t.commission;
+    if(!byDriver[t.driver.id]) byDriver[t.driver.id]={name:t.driver.name,plate:t.driver.plate,txns:0,amount:0,commission:0};
+    byDriver[t.driver.id].txns++;
+    byDriver[t.driver.id].amount+=t.amount;
+    byDriver[t.driver.id].commission+=t.commission;
   });
-  const header='Motorista,Matricula,Transaccoes,Volume (AKZ),Comissao YelaPay+ (AKZ),Taxa\n';
+  const header='Motorista;Matricula;Transaccoes;Volume (AKZ);Comissao calculada YelaPay+ (AKZ)\n';
   const totalComm=txns.reduce((s,t)=>s+t.commission,0);
-  const rows=Object.entries(byDriver).map(([name,d])=>[
-    name, d.plate, d.txns, d.amount, d.commission, '1,5%'
-  ].join(',')).join('\n');
-  const footer='\nTOTAL,,'+txns.length+','+txns.reduce((s,t)=>s+t.amount,0)+','+totalComm+',';
+  const rows=Object.values(byDriver).map(d=>csvRow([
+    d.name, d.plate, d.txns, d.amount, d.commission
+  ])).join('\n');
+  const footer='\n'+csvRow(['TOTAL','',txns.length,txns.reduce((s,t)=>s+t.amount,0),totalComm]);
   downloadFile('YelaPay_Comissoes_'+new Date().toISOString().slice(0,10)+'.csv', header+rows+footer, 'text/csv');
   closeExportModal();
   showNotification('⚡ Relatório de comissões exportado!');
@@ -1607,16 +1620,16 @@ function exportSettlements(){
   const txns=exportPeriodSel==='all'?allTxns:filterByPeriod(allTxns,exportPeriodSel);
   const byDriver={};
   txns.forEach(t=>{
-    if(!byDriver[t.driver.name]) byDriver[t.driver.name]={plate:t.driver.plate,bank:t.driver.bank||'—',amount:0,commission:0,net:0};
-    byDriver[t.driver.name].amount+=t.amount;
-    byDriver[t.driver.name].commission+=t.commission;
-    byDriver[t.driver.name].net+=t.net;
+    if(!byDriver[t.driver.id]) byDriver[t.driver.id]={name:t.driver.name,plate:t.driver.plate,bank:t.driver.bank||'—',amount:0,commission:0,net:0};
+    byDriver[t.driver.id].amount+=t.amount;
+    byDriver[t.driver.id].commission+=t.commission;
+    byDriver[t.driver.id].net+=t.net;
   });
   const period=new Date().toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
-  const header=`Relatorio de Liquidacoes YelaPay+ - ${period}\n\nMotorista,Matricula,Banco,Volume Bruto (AKZ),Comissao YP+ (AKZ),A Liquidar (AKZ)\n`;
-  const rows=Object.entries(byDriver).map(([name,d])=>[
-    name, d.plate, d.bank, d.amount, d.commission, d.net
-  ].join(',')).join('\n');
+  const header=`Relatorio de Liquidacoes YelaPay+ - ${period}\n\nMotorista;Matricula;Banco;Volume Bruto (AKZ);Comissao calculada (AKZ);Liquido estimado (AKZ)\n`;
+  const rows=Object.values(byDriver).map(d=>csvRow([
+    d.name, d.plate, d.bank, d.amount, d.commission, d.net
+  ])).join('\n');
   downloadFile('YelaPay_Liquidacoes_'+new Date().toISOString().slice(0,10)+'.csv', header+rows, 'text/csv');
   closeExportModal();
   showNotification('🏦 Relatório de liquidações exportado!');
@@ -1629,12 +1642,13 @@ function exportPDF(){
   const comm=txns.reduce((s,t)=>s+t.commission,0);
   const period=exportPeriodSel==='day'?'Hoje':exportPeriodSel==='week'?'Esta semana':exportPeriodSel==='month'?'Este mês':'Período completo';
   const w=window.open('','_blank');
+  if(!w){showNotification('Permita abrir a janela de impressão para exportar.');return;}
   w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>YelaPay+ Relatório</title>
   <style>body{font-family:Arial,sans-serif;padding:40px;color:#333;}h1{color:#1A7F5A;}table{width:100%;border-collapse:collapse;margin-top:20px;}th{background:#0B1F3A;color:#fff;padding:10px;}td{padding:8px;border-bottom:1px solid #eee;}tfoot td{font-weight:bold;background:#f5f5f5;}.header{display:flex;justify-content:space-between;margin-bottom:30px;}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0;}.sum-card{background:#f9f9f9;border-radius:8px;padding:16px;text-align:center;}.sum-val{font-size:22px;font-weight:bold;color:#1A7F5A;}.sum-lbl{font-size:12px;color:#666;margin-top:4px;}</style></head><body>
   <div class="header"><div><h1>YelaPay+ · Relatório Financeiro</h1><p>${period} · Gerado em ${new Date().toLocaleDateString('pt-PT')}</p></div><div style="text-align:right"><strong>Pascoal Frederico</strong><br>Proprietário · YelaPay+</div></div>
-  <div class="summary"><div class="sum-card"><div class="sum-val">${gross.toLocaleString('pt-PT')} AKZ</div><div class="sum-lbl">Receita Bruta</div></div><div class="sum-card"><div class="sum-val">${comm.toLocaleString('pt-PT')} AKZ</div><div class="sum-lbl">Comissões YelaPay+</div></div><div class="sum-card"><div class="sum-val">${txns.length}</div><div class="sum-lbl">Transacções</div></div></div>
+  <div class="summary"><div class="sum-card"><div class="sum-val">${gross.toLocaleString('pt-PT')} AKZ</div><div class="sum-lbl">Receita Bruta</div></div><div class="sum-card"><div class="sum-val">${comm.toLocaleString('pt-PT')} AKZ</div><div class="sum-lbl">Comissões calculadas</div></div><div class="sum-card"><div class="sum-val">${txns.length}</div><div class="sum-lbl">Transacções</div></div></div>
   <table><thead><tr><th>Referência</th><th>Motorista</th><th>Matrícula</th><th>Pax</th><th>Valor</th><th>Comissão</th><th>Canal</th><th>Data</th></tr></thead><tbody>
-  ${txns.slice(0,100).map(t=>`<tr><td>${esc(t.ref)}</td><td>${esc(t.driver.name)}</td><td>${esc(t.driver.plate)}</td><td>${t.pax}</td><td>${t.amount.toLocaleString('pt-PT')} AKZ</td><td>${t.commission.toLocaleString('pt-PT')} AKZ</td><td>${t.channel==='qr'?'QR':'Manual'}</td><td>${t.date.toLocaleDateString('pt-PT')}</td></tr>`).join('')}
+  ${txns.map(t=>`<tr><td>${esc(t.ref)}</td><td>${esc(t.driver.name)}</td><td>${esc(t.driver.plate)}</td><td>${t.pax}</td><td>${t.amount.toLocaleString('pt-PT')} AKZ</td><td>${t.commission.toLocaleString('pt-PT')} AKZ</td><td>${t.channel==='qr'?'QR':'Manual'}</td><td>${t.date.toLocaleDateString('pt-PT')}</td></tr>`).join('')}
   </tbody><tfoot><tr><td colspan="4"><strong>TOTAL</strong></td><td><strong>${gross.toLocaleString('pt-PT')} AKZ</strong></td><td><strong>${comm.toLocaleString('pt-PT')} AKZ</strong></td><td colspan="2"></td></tr></tfoot></table>
   </body></html>`);
   w.document.close();
@@ -1705,7 +1719,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       <div class="export-opt" onclick="exportCommissions()">
         <div class="export-opt-icon">⚡</div>
         <div class="export-opt-name">Comissões</div>
-        <div class="export-opt-sub">Receita YelaPay+</div>
+        <div class="export-opt-sub">Comissão calculada</div>
       </div>
       <div class="export-opt" onclick="exportSettlements()">
         <div class="export-opt-icon">🏦</div>

@@ -42,7 +42,7 @@ describe("ride payment (POST /transactions)", () => {
       driver_id: driver.id,
       passenger_id: p.id,
       amount: 500,
-      commission: 8, // ceil(500 * 1.5%)
+      commission: 7.5, // 500 × 1.5%
       commission_rate: 0.015,
       status: "completed",
       pax: 2,
@@ -236,4 +236,20 @@ describe("vehicles", () => {
     const mine = await api().get("/api/vehicles").set(auth(other)).expect(200);
     expect(mine.body).toHaveLength(0);
   });
+});
+
+it("reports only the payments of the requested route", async () => {
+  const a=await createRoute("300.00"), b=await createRoute("500.00");
+  const admin=await createUser("admin"), p=await createUser("passenger",{balance:"1000.00"});
+  for(const [route,plate] of [[a,"LD-10-10-AR"],[b,"LD-20-20-AR"]] as const){
+    const d=await createUser("driver"), v=await createVehicle(d.id,plate,route.id);
+    const trip=await api().post("/api/trips").set(auth(d)).send({vehicleId:v.id,routeId:route.id}).expect(201);
+    await api().post("/api/trips/"+trip.body.id+"/pay").set(auth(p)).expect(201);
+  }
+  const stats=await api().get("/api/routes/"+a.id+"/stats").set(auth(admin)).expect(200);
+  expect(stats.body.totalRevenue).toBe(300);
+  const report=await api().get("/api/admin/route-finance").set(auth(admin)).expect(200);
+  expect(report.body).toEqual(expect.arrayContaining([
+    expect.objectContaining({routeId:a.id,revenue:300}),expect.objectContaining({routeId:b.id,revenue:500}),
+  ]));
 });

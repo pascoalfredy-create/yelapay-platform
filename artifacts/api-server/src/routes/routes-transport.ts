@@ -143,7 +143,18 @@ router.delete("/routes/:id", requireRole("admin"), async (req, res): Promise<voi
   res.sendStatus(204);
 });
 
-router.get("/routes/:id/stats", async (req, res): Promise<void> => {
+// One grouped read keeps the routes dashboard independent of transaction pagination.
+router.get("/admin/route-finance", requireRole("admin"), async (_req, res) => {
+  const trips = await db.select({ routeId: tripsTable.routeId, total: count() })
+    .from(tripsTable).groupBy(tripsTable.routeId);
+  const payments = await db.select({ routeId: tripsTable.routeId, total: sum(tripPaymentsTable.amount) })
+    .from(tripPaymentsTable).innerJoin(tripsTable, eq(tripsTable.id, tripPaymentsTable.tripId))
+    .where(eq(tripPaymentsTable.status, "completed")).groupBy(tripsTable.routeId);
+  const revenue = new Map(payments.map(row => [row.routeId, Number(row.total ?? 0)]));
+  res.json(trips.map(row => ({ routeId: row.routeId, trips: row.total, revenue: revenue.get(row.routeId) ?? 0 })));
+});
+
+router.get("/routes/:id/stats", requireRole("admin"), async (req, res): Promise<void> => {
   const params = GetRouteStatsParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -178,7 +189,8 @@ router.get("/routes/:id/stats", async (req, res): Promise<void> => {
   const [revenueRow] = await db
     .select({ total: sum(tripPaymentsTable.amount) })
     .from(tripPaymentsTable)
-    .where(eq(tripPaymentsTable.status, "completed"));
+    .innerJoin(tripsTable, eq(tripPaymentsTable.tripId, tripsTable.id))
+    .where(and(eq(tripPaymentsTable.status, "completed"), eq(tripsTable.routeId, params.data.id)));
 
   const totalPassengers = completedTripIds.reduce(
     (acc, t) => acc + t.passengerCount,

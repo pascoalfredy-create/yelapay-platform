@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { requireRole } from "../middleware/auth";
 import { Router, type IRouter, type Request } from "express";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, lte, sql } from "drizzle-orm";
 import {
   db,
   rideTransactionsTable,
@@ -23,7 +23,7 @@ const router: IRouter = Router();
 
 type RideTxn = typeof rideTransactionsTable.$inferSelect;
 
-function serializeRideTxn(t: RideTxn) {
+function serializeRideTxn(t: RideTxn, redactCommission = false) {
   return {
     id: t.id,
     reference: t.reference,
@@ -32,8 +32,8 @@ function serializeRideTxn(t: RideTxn) {
     driver_plate: t.driverPlate,
     passenger_id: t.passengerId,
     amount: parseFloat(t.amount),
-    commission: t.commission != null ? parseFloat(t.commission) : null,
-    commission_rate: t.commissionRate != null ? parseFloat(t.commissionRate) : null,
+    commission: !redactCommission && t.commission != null ? parseFloat(t.commission) : null,
+    commission_rate: !redactCommission && t.commissionRate != null ? parseFloat(t.commissionRate) : null,
     channel: t.channel,
     model: t.model,
     status: t.status,
@@ -58,7 +58,19 @@ router.get("/transactions", async (req, res): Promise<void> => {
   }
 
   const { status, driverId, passengerId, channel, model, limit, offset } = query.data;
+  if (!Number.isSafeInteger(limit) || limit < 1 || !Number.isSafeInteger(offset) || offset < 0) {
+    res.status(400).json({error:"Invalid pagination"});
+    return;
+  }
   const conditions: ReturnType<typeof eq>[] = [];
+  if (req.query.throughId !== undefined) {
+    const throughId = Number(req.query.throughId);
+    if (!isAdmin(req) || !Number.isSafeInteger(throughId) || throughId < 1) {
+      res.status(400).json({ error: "Invalid transaction snapshot" });
+      return;
+    }
+    conditions.push(lte(rideTransactionsTable.id, throughId));
+  }
 
   if (!isAdmin(req)) {
     const me = req.user!.userId;
@@ -76,11 +88,11 @@ router.get("/transactions", async (req, res): Promise<void> => {
     .select()
     .from(rideTransactionsTable)
     .where(conditions.length > 0 ? and(...conditions) : undefined)
-    .orderBy(desc(rideTransactionsTable.createdAt))
+    .orderBy(desc(rideTransactionsTable.id))
     .limit(Math.min(limit ?? 50, 500))
     .offset(offset ?? 0);
 
-  res.json(txns.map(serializeRideTxn));
+  res.json(txns.map(t => serializeRideTxn(t, req.user!.role === "driver")));
 });
 
 // A short MAC fits the existing 64-character unique reference. The signed
@@ -132,6 +144,10 @@ router.post("/transactions", async (req, res): Promise<void> => {
 
   const { reference, driver_plate, pax, val_per_pax, channel } = body.data;
   const payerId = req.user!.userId;
+  if (reference.startsWith("wallet-")) {
+    res.status(400).json({error:"Reserved transaction reference"});
+    return;
+  }
 
   const amountCents = toCents(body.data.amount);
   if (amountCents == null) {
@@ -290,7 +306,7 @@ router.get("/transactions/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(serializeRideTxn(txn));
+  res.json(serializeRideTxn(txn, req.user!.role === "driver"));
 });
 
 export default router;
