@@ -1,3 +1,5 @@
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { requireRole } from "../middleware/auth";
 import { Router, type IRouter, type Request } from "express";
 import { eq, and, desc, sql } from "drizzle-orm";
 import {
@@ -81,6 +83,35 @@ router.get("/transactions", async (req, res): Promise<void> => {
   res.json(txns.map(serializeRideTxn));
 });
 
+// A short MAC fits the existing 64-character unique reference. The signed
+// fields bind a single amount and passenger count to the current vehicle owner.
+function signature(prefix: string, driver: number, plate: string, cents: number, pax: number) {
+  return createHmac("sha256", process.env.SESSION_SECRET!)
+    .update(JSON.stringify(["yelapay-charge-v1", prefix, driver, normalizePlate(plate), cents, pax]))
+    .digest("base64url").slice(0, 22);
+}
+
+router.post("/charges", requireRole("driver"), async (req, res): Promise<void> => {
+  const { plate, pax, valPerPax } = req.body ?? {};
+  const amount = Number.isSafeInteger(valPerPax) && Number.isInteger(pax) ? pax * valPerPax : 0;
+  const cents = toCents(amount);
+  if (!cents || pax < 1 || pax > 5 || typeof plate !== "string" || !/^[A-Z0-9 -]{1,20}$/i.test(plate)) {
+    res.status(400).json({ error: "Invalid charge" });
+    return;
+  }
+  const driver = req.user!.userId;
+  const [vehicle] = await db.select().from(vehiclesTable).where(and(
+    eq(vehiclesTable.driverId, driver), eq(vehiclesTable.plate, plate), eq(vehiclesTable.status, "active"),
+  ));
+  if (!vehicle) {
+    res.status(404).json({ error: "Vehicle not found or inactive" });
+    return;
+  }
+  const prefix = `YQ.${Date.now() + 600000}.${randomBytes(12).toString("base64url")}`;
+  const reference = prefix + "." + signature(prefix, driver, plate, cents, pax);
+  res.status(201).json({ reference, plate, pax, valPerPax });
+});
+
 /**
  * The authenticated user pays the driver of the vehicle with `driver_plate`.
  *
@@ -127,7 +158,13 @@ router.post("/transactions", async (req, res): Promise<void> => {
       .from(rideTransactionsTable)
       .where(eq(rideTransactionsTable.reference, reference));
     if (!existing) return false;
-    if (existing.passengerId !== payerId) {
+    if (
+      existing.passengerId !== payerId ||
+      normalizePlate(existing.driverPlate ?? "") !== normalizePlate(driver_plate) ||
+      toCents(Number(existing.amount)) !== amountCents ||
+      existing.pax !== (pax ?? 1) ||
+      existing.channel !== (channel ?? "manual")
+    ) {
       res.status(409).json({ error: "Reference already used by another payment" });
     } else {
       res.status(200).json(serializeRideTxn(existing));
@@ -145,6 +182,16 @@ router.post("/transactions", async (req, res): Promise<void> => {
   if (!vehicle || vehicle.status !== "active") {
     res.status(404).json({ error: "Vehicle not found or inactive" });
     return;
+  }
+  if (channel === "qr" || reference.startsWith("YQ.")) {
+    const [tag, expires, nonce, mac] = reference.split(".");
+    const prefix = [tag, expires, nonce].join(".");
+    if (channel !== "qr" || !/^YQ\.\d{13}\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22}$/.test(reference) ||
+        Number(expires) <= Date.now() || !valPerPaxCents ||
+        !timingSafeEqual(Buffer.from(mac!), Buffer.from(signature(prefix, vehicle.driverId, plate, amountCents, pax ?? 1)))) {
+      res.status(400).json({ error: "Invalid or expired QR" });
+      return;
+    }
   }
   if (vehicle.driverId === payerId) {
     res.status(400).json({ error: "You cannot pay your own vehicle" });
@@ -217,6 +264,8 @@ router.post("/transactions", async (req, res): Promise<void> => {
   }
 
   if (!outcome.ok) {
+    // Another request may have consumed the last available balance while we waited.
+    if (await replay()) return;
     res.status(400).json({ error: outcome.error });
     return;
   }

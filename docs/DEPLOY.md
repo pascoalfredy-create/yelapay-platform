@@ -57,7 +57,7 @@ Repositório `yelapay-platform` → **Settings → Secrets and variables → Act
 | `YELAPAY_ADMIN_PHONE` | telemóvel do administrador, ex.: `+244923000000` |
 | `YELAPAY_DEPLOY` | `true` — liga a publicação automática |
 
-`YELAPAY_ADMIN_PHONE` + `YELAPAY_ADMIN_PIN` garantem, em cada publicação, que esse número é administrador activo com esse PIN (cria-o com carteira se não existir). Depois de entrar no painel, pode apagar os dois: o administrador continua.
+O primeiro arranque cria o administrador e a carteira com `YELAPAY_ADMIN_PHONE` e `YELAPAY_ADMIN_PIN`. As publicações seguintes preservam o PIN actual. Se o número pertencer a outra conta ou estiver suspenso, a migração pára. Remova as duas definições após confirmar o acesso ao painel.
 
 ### 4. Publicar
 
