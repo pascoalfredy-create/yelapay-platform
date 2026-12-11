@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>YelaPay+ · Dashboard Proprietário</title>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>YelaPay+ · Painel de Administração</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 :root{
@@ -18,20 +17,20 @@
   --border:rgba(255,255,255,0.07);--surface:rgba(255,255,255,0.04);
   --sidebar:220px;
 }
-html,body{height:100%;background:#060F1C;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;}
+html,body{height:100%;background:#060F1C;color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:14px;}
 
 /* ── LOGIN ── */
 #login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#060F1C,#0B1F3A);display:flex;align-items:center;justify-content:center;z-index:1000;}
 #login-screen.hidden{display:none;}
 .login-box{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:20px;padding:36px;width:100%;max-width:380px;text-align:center;}
 .login-logo{width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,var(--green),var(--green2));display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:28px;}
-.login-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:4px;}
+.login-title{font-family:Inter,system-ui,sans-serif;font-size:22px;font-weight:800;margin-bottom:4px;}
 .login-title span{color:var(--green2);}
 .login-sub{font-size:12px;color:var(--text2);margin-bottom:28px;}
-.login-input{width:100%;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:11px;padding:13px 16px;font-size:14px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;margin-bottom:12px;transition:border-color 0.2s;}
+.login-input{width:100%;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:11px;padding:13px 16px;font-size:14px;color:var(--text);font-family:Inter,system-ui,sans-serif;outline:none;margin-bottom:12px;transition:border-color 0.2s;}
 .login-input:focus{border-color:var(--green2);}
 .login-input::placeholder{color:var(--text3);}
-.login-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--green),#16A870);border:none;border-radius:11px;color:#fff;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+.login-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--green),#16A870);border:none;border-radius:11px;color:#fff;font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
 .login-hint{font-size:11px;color:var(--text3);margin-top:14px;}
 .login-hint strong{color:var(--green2);}
 
@@ -44,7 +43,7 @@ html,body{height:100%;background:#060F1C;color:var(--text);font-family:'DM Sans'
 .sidebar::-webkit-scrollbar{display:none;}
 .sidebar-logo{padding:24px 20px 20px;border-bottom:1px solid var(--border);}
 .sidebar-logo-mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--green),var(--green2));display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:10px;}
-.sidebar-logo h2{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;}
+.sidebar-logo h2{font-family:Inter,system-ui,sans-serif;font-size:15px;font-weight:800;}
 .sidebar-logo h2 span{color:var(--green2);}
 .sidebar-logo small{font-size:10px;color:var(--text3);display:block;margin-top:2px;}
 .sidebar-nav{padding:16px 10px;flex:1;}
@@ -55,22 +54,22 @@ html,body{height:100%;background:#060F1C;color:var(--text);font-family:'DM Sans'
 .nav-item svg{width:16px;height:16px;flex-shrink:0;}
 .sidebar-footer{padding:16px;border-top:1px solid var(--border);}
 .user-card{display:flex;align-items:center;gap:10px;}
-.user-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--green2));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:12px;flex-shrink:0;}
+.user-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--green2));display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;font-weight:800;font-size:12px;flex-shrink:0;}
 .user-info strong{display:block;font-size:12px;color:var(--text);}
 .user-info small{font-size:10px;color:var(--text3);}
-.logout-btn{margin-top:10px;width:100%;padding:9px;background:var(--red-bg);border:1px solid rgba(226,75,74,0.15);border-radius:9px;color:var(--red);font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.logout-btn{margin-top:10px;width:100%;padding:9px;background:var(--red-bg);border:1px solid rgba(226,75,74,0.15);border-radius:9px;color:var(--red);font-size:12px;font-weight:600;cursor:pointer;font-family:Inter,system-ui,sans-serif;}
 
 /* MAIN */
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
 .topbar{background:#070E1A;border-bottom:1px solid var(--border);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
-.topbar-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;}
+.topbar-title{font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:700;}
 .topbar-right{display:flex;align-items:center;gap:12px;}
 .date-badge{font-size:11px;color:var(--text2);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;}
-.refresh-btn{padding:7px 14px;background:var(--green-bg);border:1px solid rgba(39,196,154,0.2);border-radius:8px;color:var(--green2);font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.refresh-btn{padding:7px 14px;background:var(--green-bg);border:1px solid rgba(39,196,154,0.2);border-radius:8px;color:var(--green2);font-size:12px;font-weight:600;cursor:pointer;font-family:Inter,system-ui,sans-serif;}
 
 /* PERIOD TABS */
 .period-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;}
-.period-tab{padding:6px 16px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);border:none;background:none;font-family:'DM Sans',sans-serif;transition:all 0.15s;}
+.period-tab{padding:6px 16px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);border:none;background:none;font-family:Inter,system-ui,sans-serif;transition:all 0.15s;}
 .period-tab.active{background:var(--green);color:#fff;}
 
 /* CONTENT */
@@ -86,7 +85,7 @@ html,body{height:100%;background:#060F1C;color:var(--text);font-family:'DM Sans'
 .card{background:var(--navy3);border:1px solid var(--border);border-radius:14px;padding:18px;}
 .card-label{font-size:10px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;color:var(--text2);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
 .card-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
-.card-value{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;line-height:1;margin-bottom:6px;}
+.card-value{font-family:Inter,system-ui,sans-serif;font-size:26px;font-weight:800;line-height:1;margin-bottom:6px;}
 .card-trend{font-size:11px;display:flex;align-items:center;gap:4px;}
 .trend-up{color:var(--green2);}
 .trend-down{color:var(--red);}
@@ -94,7 +93,7 @@ html,body{height:100%;background:#060F1C;color:var(--text);font-family:'DM Sans'
 /* TABLES */
 .table-card{background:var(--navy3);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px;}
 .table-hdr{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
-.table-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+.table-title{font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:700;}
 .table-badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;}
 .badge-green{background:var(--green-bg);color:var(--green2);}
 .badge-gold{background:var(--gold-bg);color:var(--gold);}
@@ -106,10 +105,10 @@ td{padding:12px 20px;border-bottom:1px solid var(--border);font-size:13px;color:
 tr:last-child td{border-bottom:none;}
 tr:hover td{background:rgba(255,255,255,0.02);}
 .td-main{color:var(--text);font-weight:500;}
-.td-mono{font-family:'JetBrains Mono',monospace;font-size:12px;}
-.td-green{color:var(--green2);font-family:'Syne',sans-serif;font-weight:700;}
-.td-red{color:var(--red);font-family:'Syne',sans-serif;font-weight:700;}
-.td-gold{color:var(--gold);font-family:'Syne',sans-serif;font-weight:700;}
+.td-mono{font-family:ui-monospace,monospace;font-size:12px;}
+.td-green{color:var(--green2);font-family:Inter,system-ui,sans-serif;font-weight:700;}
+.td-red{color:var(--red);font-family:Inter,system-ui,sans-serif;font-weight:700;}
+.td-gold{color:var(--gold);font-family:Inter,system-ui,sans-serif;font-weight:700;}
 
 /* STATUS PILLS */
 .status{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;}
@@ -126,7 +125,7 @@ tr:hover td{background:rgba(255,255,255,0.02);}
 /* CHARTS */
 .chart-grid{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:20px;}
 .chart-card{background:var(--navy3);border:1px solid var(--border);border-radius:14px;padding:18px;}
-.chart-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:16px;}
+.chart-title{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:700;margin-bottom:16px;}
 .bar-chart{display:flex;align-items:flex-end;gap:6px;height:120px;}
 .bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;}
 .bar{width:100%;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--green2),var(--green));min-height:4px;transition:height 0.5s;}
@@ -136,7 +135,7 @@ tr:hover td{background:rgba(255,255,255,0.02);}
 .donut{position:relative;width:100px;height:100px;}
 .donut svg{transform:rotate(-90deg);}
 .donut-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
-.donut-label strong{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--green2);}
+.donut-label strong{font-family:Inter,system-ui,sans-serif;font-size:16px;font-weight:800;color:var(--green2);}
 .donut-label small{font-size:10px;color:var(--text3);}
 .donut-legend{display:flex;flex-direction:column;gap:6px;width:100%;}
 .legend-item{display:flex;align-items:center;justify-content:space-between;font-size:11px;}
@@ -145,7 +144,7 @@ tr:hover td{background:rgba(255,255,255,0.02);}
 /* ROTAS */
 .route-item{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border);}
 .route-item:last-child{border-bottom:none;}
-.route-rank{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--text3);width:24px;flex-shrink:0;text-align:center;}
+.route-rank{font-family:Inter,system-ui,sans-serif;font-size:16px;font-weight:800;color:var(--text3);width:24px;flex-shrink:0;text-align:center;}
 .route-rank.top{color:var(--gold);}
 .route-info{flex:1;}
 .route-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px;}
@@ -153,14 +152,14 @@ tr:hover td{background:rgba(255,255,255,0.02);}
 .route-bar-wrap{width:120px;}
 .route-bar-bg{height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;}
 .route-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--green),var(--green2));}
-.route-amt{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--green2);width:80px;text-align:right;flex-shrink:0;}
+.route-amt{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:700;color:var(--green2);width:80px;text-align:right;flex-shrink:0;}
 
 /* LIQUIDAÇÕES */
 .liq-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
 .liq-card{background:var(--navy3);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;}
-.liq-card-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:4px;}
+.liq-card-val{font-family:Inter,system-ui,sans-serif;font-size:22px;font-weight:800;margin-bottom:4px;}
 .liq-card-lbl{font-size:11px;color:var(--text2);}
-.pay-btn{padding:7px 16px;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.pay-btn{padding:7px 16px;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:Inter,system-ui,sans-serif;}
 .pay-btn-green{background:var(--green-bg);color:var(--green2);border:1px solid rgba(39,196,154,0.2);}
 .pay-btn-gold{background:var(--gold-bg);color:var(--gold);border:1px solid rgba(201,168,76,0.2);}
 
@@ -186,7 +185,7 @@ tr:hover td{background:rgba(255,255,255,0.02);}
 .alert-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;}
 .alert-sub{font-size:11px;color:var(--text2);line-height:1.5;}
 .alert-time{font-size:10px;color:var(--text3);margin-top:4px;}
-.alert-action{padding:6px 14px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;flex-shrink:0;align-self:center;}
+.alert-action{padding:6px 14px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:Inter,system-ui,sans-serif;flex-shrink:0;align-self:center;}
 .aa-red{background:var(--red-bg);color:var(--red);}
 .aa-gold{background:var(--gold-bg);color:var(--gold);}
 .aa-blue{background:var(--blue-bg);color:var(--blue);}
@@ -194,40 +193,131 @@ tr:hover td{background:rgba(255,255,255,0.02);}
 
 /* ── GESTÃO UTILIZADORES ── */
 .mgmt-actions{display:flex;gap:8px;}
-.mgmt-btn{padding:6px 12px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;}
+.mgmt-btn{padding:6px 12px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:Inter,system-ui,sans-serif;}
 .mgmt-suspend{background:var(--red-bg);color:var(--red);}
 .mgmt-activate{background:var(--green-bg);color:var(--green2);}
 .mgmt-reset{background:var(--blue-bg);color:var(--blue);}
 .mgmt-view{background:var(--surface);color:var(--text2);}
 .search-bar{display:flex;gap:10px;margin-bottom:16px;}
-.search-input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;}
+.search-input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--text);font-family:Inter,system-ui,sans-serif;outline:none;}
 .search-input:focus{border-color:var(--green2);}
 .search-input::placeholder{color:var(--text3);}
-.filter-select{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--text2);font-family:'DM Sans',sans-serif;outline:none;cursor:pointer;}
+.filter-select{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--text2);font-family:Inter,system-ui,sans-serif;outline:none;cursor:pointer;}
 
 /* ── EXPORT MODAL ── */
 .export-modal{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:800;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
 .export-modal.show{display:flex;}
 .export-box{background:#0D1A28;border:1px solid var(--border);border-radius:20px;padding:28px;width:100%;max-width:420px;}
-.export-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:6px;}
+.export-title{font-family:Inter,system-ui,sans-serif;font-size:18px;font-weight:700;margin-bottom:6px;}
 .export-sub{font-size:12px;color:var(--text2);margin-bottom:20px;}
 .export-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
 .export-opt{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;cursor:pointer;transition:all 0.15s;}
 .export-opt:hover{border-color:var(--green2);background:var(--green-bg);}
 .export-opt-icon{font-size:28px;margin-bottom:6px;}
-.export-opt-name{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--text);}
+.export-opt-name{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:700;color:var(--text);}
 .export-opt-sub{font-size:10px;color:var(--text2);margin-top:2px;}
 .export-period{margin-bottom:20px;}
 .export-period-lbl{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text2);margin-bottom:10px;display:block;}
 .export-period-opts{display:flex;gap:6px;}
 .ep-opt{flex:1;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;text-align:center;color:var(--text2);transition:all 0.15s;}
 .ep-opt.active{background:var(--green-bg);border-color:rgba(39,196,154,0.3);color:var(--green2);}
-.export-close{width:100%;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text2);font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:8px;}
+.export-close{width:100%;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text2);font-size:13px;cursor:pointer;font-family:Inter,system-ui,sans-serif;margin-top:8px;}
 
 /* DRIVER DETAIL MODAL */
 .driver-modal{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:800;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
 .driver-modal.show{display:flex;}
 .driver-box{background:#0D1A28;border:1px solid var(--border);border-radius:20px;padding:28px;width:100%;max-width:460px;}
+
+
+/* Administration workspace */
+@font-face{font-family:Inter;src:url('fonts/inter-var-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{
+  --navy3:#fff;--text:#13243b;--text2:#40566e;--text3:#566b81;
+  --border:#dce5ee;--surface:#f2f6fa;--green:#087657;--green2:#087657;
+  --green-bg:#e5f5ee;--gold:#8a5516;--gold-bg:#fff4df;--red:#aa273d;--red-bg:#fdeef0;
+  --blue:#2259a7;--blue-bg:#eaf2fd;--purple:#6547a6;--purple-bg:#f0ebfc;
+  --sidebar:232px;
+}
+html,body{background:#f3f6fa;font-family:Inter,system-ui,sans-serif}
+button,input,select,.card-value,.chart-title,.table-title,.td-green,.td-gold,.td-red,.route-amt,.liq-card-val,.donut-label strong,.route-rank,.topbar-title,.export-title,.export-opt-name,.login-title,.sidebar-logo h2,.user-av{font-family:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #1c8a6f;outline-offset:3px}
+#app{height:100dvh}
+.sidebar{--text:#f6f9fc;--text2:#bac9d9;--text3:#9ab0c6;--border:#294158;--surface:#23394e;--green2:#89efd0;--green-bg:#1a463e;--red:#ffc7cf;--red-bg:#3c293a;background:#11263d}
+.sidebar-logo{display:flex;gap:11px;align-items:center}
+.sidebar-logo-mark,.login-logo{background:#086c51;color:#fff;font-weight:750;letter-spacing:-.06em;margin-bottom:0}
+.sidebar-logo small{line-height:1.4}
+.nav-item{width:100%;border:0;background:transparent;text-align:left;font:inherit;font-size:13px}
+.nav-item.active{box-shadow:inset 3px 0 #64dfb6}
+.user-av{background:#25445c;color:#fff}
+.logout-btn{border-color:var(--border);background:transparent;color:var(--text2)}
+.main{min-width:0}
+.topbar{background:#fff;gap:18px;min-height:86px;padding:18px 30px;flex-wrap:wrap}
+.topbar-title{font-size:clamp(20px,2.4vw,27px);font-weight:750;letter-spacing:-.04em}
+.topbar-right{gap:8px;flex-wrap:wrap}
+.refresh-btn,.period-tab{min-height:36px}
+.refresh-btn{background:#087657;color:white;border-color:#087657;white-space:nowrap}
+.refresh-btn:hover{background:#055b43}
+.refresh-btn:disabled{opacity:.65;cursor:wait}
+.secondary-btn{background:white;border-color:var(--border);color:var(--text2)}
+.secondary-btn:hover{background:var(--surface)}
+.connection{display:inline-flex;align-items:center;min-height:28px;white-space:nowrap;padding:3px 8px;border-radius:6px;background:var(--surface);color:var(--text2);font-size:11px}
+.connection[data-state="ok"]{background:var(--green-bg);color:var(--green2)}
+.connection[data-state="error"]{background:var(--red-bg);color:var(--red)}
+.content{padding:24px 30px}
+.page{max-width:1500px;margin-inline:auto}
+.card,.chart-card,.table-card,.liq-card,.alert-card{box-shadow:0 1px 3px rgba(16,36,59,.05)}
+.cards-grid,.chart-grid{gap:16px}
+.cards-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{padding:19px;min-width:0}
+.card-label{font-size:11px;letter-spacing:.035em;min-height:30px}
+.card-value{font-size:clamp(20px,2.2vw,30px);letter-spacing:-.035em;line-height:1.15;overflow-wrap:anywhere;color:var(--text)!important}
+.card-value,.td-mono,.td-green,.td-red,.td-gold,.bar-val,.liq-card-val{font-variant-numeric:tabular-nums}
+.card-icon{font-size:12px;font-weight:750}
+.card-trend{color:var(--text2);line-height:1.4}
+.chart-grid{grid-template-columns:minmax(0,2fr) minmax(220px,1fr)}
+.chart-card{padding:20px;min-width:0}
+.chart-title,.table-title{font-size:15px;font-weight:700}
+.chart-note{display:block;color:var(--text3);font-size:11px;margin-top:5px;font-weight:500}
+.chart-empty{display:grid;place-items:center;min-height:132px;text-align:center;color:var(--text3);font-size:13px}
+.bar-chart{height:142px;gap:10px}
+.bar-wrap{min-width:0}
+.bar{width:75%;background:#16886a;min-height:0}
+.bar-val,.bar-label{white-space:nowrap}
+.donut-wrap{height:auto;min-height:142px;gap:8px}
+.donut-legend{max-width:240px}
+.donut svg circle:first-child{stroke:#e7edf4}
+.table-card{overflow-x:auto}
+.table-card table{min-width:620px}
+.table-hdr{gap:12px;background:#fff}
+th{background:#edf3f8;color:var(--text2);white-space:nowrap}
+tr:hover td{background:#f5f8fb}
+.route-bar-bg{background:var(--border)}
+.export-box,.driver-box{background:#fff;max-height:calc(100dvh - 32px);overflow:auto;margin:16px}
+#login-screen{background:#11263d;padding:16px;overflow:auto}
+.login-box{background:#fff;padding:32px;text-align:left;box-shadow:0 20px 54px #07172745}
+.login-logo{margin:0 0 18px}
+.login-title{font-size:26px}
+.login-sub{font-size:13px;margin-bottom:20px}
+.login-input{background:#f6f9fc;font:inherit}
+.login-btn{background:#087657;font:inherit;font-weight:700}
+.login-field-label{display:block;font-size:12px;font-weight:650;margin-bottom:5px}
+.search-bar{flex-wrap:wrap}
+.search-input,.filter-select{min-width:0}
+@media(max-width:1200px){.cards-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.chart-grid{grid-template-columns:1fr}}
+@media(max-width:768px){
+  .sidebar{width:56px}.sidebar-logo{padding:13px 9px}.sidebar-nav{padding:10px 5px}
+  .sidebar-footer{padding:6px}.sidebar-footer .user-card{justify-content:center}
+  .logout-btn{font-size:10px;white-space:normal;padding:7px 0}
+  .topbar,.content{padding:14px}.topbar{gap:8px}
+  .date-badge{display:none}.period-tab{padding-inline:8px}
+  .chart-card{padding:12px}.card{padding:12px}
+  .cards-grid,.chart-grid,.liq-summary{gap:8px}
+  .liq-summary{grid-template-columns:1fr}
+  .bar-chart{gap:4px}.bar-val{font-size:9px}
+}
+@media(max-width:380px){.cards-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 
 </style>
 </head>
@@ -236,13 +326,15 @@ tr:hover td{background:rgba(255,255,255,0.02);}
 <!-- LOGIN -->
 <div id="login-screen">
   <div class="login-box">
-    <div class="login-logo">📊</div>
+    <div class="login-logo" aria-hidden="true">YP</div>
     <div class="login-title">Yela<span>Pay+</span></div>
-    <div class="login-sub">Dashboard do Proprietário · Acesso restrito a administradores</div>
+    <div class="login-sub">Acesso reservado à administração</div>
+    <label class="login-field-label" for="login-user">Telefone</label>
     <input class="login-input" type="tel" id="login-user" placeholder="Telefone (+244 9XX XXX XXX)" inputmode="tel" autocomplete="username">
+    <label class="login-field-label" for="login-pass">PIN</label>
     <input class="login-input" type="password" id="login-pass" placeholder="PIN (6 dígitos)" minlength="6" inputmode="numeric" maxlength="6" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
-    <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar no Dashboard</button>
-    <p class="login-hint" id="login-hint">Entra com a tua conta de administrador YelaPay+</p>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar no painel</button>
+    <p class="login-hint" id="login-hint" aria-live="polite">Entra com a tua conta de administrador YelaPay+</p>
   </div>
 </div>
 
@@ -252,51 +344,51 @@ tr:hover td{background:rgba(255,255,255,0.02);}
   <!-- SIDEBAR -->
   <div class="sidebar">
     <div class="sidebar-logo">
-      <div class="sidebar-logo-mark">💚</div>
+      <div class="sidebar-logo-mark" aria-hidden="true">YP</div><div class="sidebar-identity">
       <h2>Yela<span>Pay+</span></h2>
-      <small>Painel do Proprietário</small>
+      <small>Administração</small></div>
     </div>
     <nav class="sidebar-nav">
       <div class="nav-section">Principal</div>
-      <div class="nav-item active" onclick="goPage('overview')">
+      <button type="button" class="nav-item active" data-page="overview" title="Visão geral" aria-label="Visão geral" aria-current="page" onclick="goPage('overview')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
         <span>Visão geral</span>
-      </div>
-      <div class="nav-item" onclick="goPage('revenue')">
+      </button>
+      <button type="button" class="nav-item" data-page="revenue" title="Receitas" aria-label="Receitas" onclick="goPage('revenue')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
         <span>Receitas</span>
-      </div>
-      <div class="nav-item" onclick="goPage('commissions')">
+      </button>
+      <button type="button" class="nav-item" data-page="commissions" title="Comissões YelaPay+" aria-label="Comissões YelaPay+" onclick="goPage('commissions')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
         <span>Comissões YelaPay+</span>
-      </div>
+      </button>
       <div class="nav-section">Frota</div>
-      <div class="nav-item" onclick="goPage('drivers')">
+      <button type="button" class="nav-item" data-page="drivers" title="Motoristas" aria-label="Motoristas" onclick="goPage('drivers')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <span>Motoristas</span>
-      </div>
-      <div class="nav-item" onclick="goPage('vehicles')">
+      </button>
+      <button type="button" class="nav-item" data-page="vehicles" title="Veículos" aria-label="Veículos" onclick="goPage('vehicles')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
         <span>Veículos</span>
-      </div>
-      <div class="nav-item" onclick="goPage('routes')">
+      </button>
+      <button type="button" class="nav-item" data-page="routes" title="Rotas" aria-label="Rotas" onclick="goPage('routes')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
         <span>Rotas</span>
-      </div>
+      </button>
       <div class="nav-section">Financeiro</div>
-      <div class="nav-item" onclick="goPage('settlements')">
+      <button type="button" class="nav-item" data-page="settlements" title="Liquidações" aria-label="Liquidações" onclick="goPage('settlements')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
         <span>Liquidações</span>
-      </div>
+      </button>
       <div class="nav-section">Operações</div>
-      <div class="nav-item" onclick="goPage('alerts')">
+      <button type="button" class="nav-item" data-page="alerts" title="Alertas" aria-label="Alertas" onclick="goPage('alerts')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span>Alertas</span>
-      </div>
-      <div class="nav-item" onclick="goPage('management')">
+      </button>
+      <button type="button" class="nav-item" data-page="management" title="Gestão" aria-label="Gestão" onclick="goPage('management')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span>Gestão</span>
-      </div>
+      </button>
     </nav>
     <div class="sidebar-footer">
       <div class="user-card">
@@ -313,41 +405,42 @@ tr:hover td{background:rgba(255,255,255,0.02);}
   <!-- MAIN -->
   <div class="main">
     <div class="topbar">
-      <div class="topbar-title" id="page-title">Visão Geral</div>
+      <h1 class="topbar-title" id="page-title">Visão geral</h1>
       <div class="topbar-right">
         <div class="period-tabs">
           <button class="period-tab active" onclick="setPeriod('day',this)">Hoje</button>
           <button class="period-tab" onclick="setPeriod('week',this)">Semana</button>
           <button class="period-tab" onclick="setPeriod('month',this)">Mês</button>
         </div>
+        <span id="connection-status" class="connection" role="status">A carregar</span>
         <div class="date-badge" id="date-badge">—</div>
-        <button class="refresh-btn" onclick="openExportModal()" style="background:var(--gold-bg);color:var(--gold);border:1px solid rgba(201,168,76,0.2);">⬇ Exportar</button>
-        <button class="refresh-btn" onclick="refreshData()">↻ Actualizar</button>
+        <button class="refresh-btn secondary-btn" onclick="openExportModal()">Exportar</button>
+        <button id="refresh-data" class="refresh-btn" onclick="refreshData()">Actualizar</button>
       </div>
     </div>
 
-    <div class="content">
+    <main class="content" id="main-content">
 
       <!-- ══ VISÃO GERAL ══ -->
       <div class="page active" id="page-overview">
         <div class="cards-grid">
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--green-bg)">💰</div>Receita da frota</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--green-bg)">Kz</div>Receita da frota</div>
             <div class="card-value" id="ov-revenue" style="color:var(--green2)">0 AKZ</div>
             <div class="card-trend trend-up" id="ov-revenue-trend">↑ A carregar...</div>
           </div>
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">⚡</div>Comissões YelaPay+</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">%</div>Comissões YelaPay+</div>
             <div class="card-value" id="ov-commission" style="color:var(--gold)">0 AKZ</div>
             <div class="card-trend trend-up" id="ov-commission-trend">↑ A nossa receita</div>
           </div>
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--blue-bg)">👥</div>Passageiros</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--blue-bg)">PAX</div>Passageiros</div>
             <div class="card-value" id="ov-passengers" style="color:var(--blue)">0</div>
             <div class="card-trend" id="ov-passengers-trend" style="color:var(--text2)">Total do período</div>
           </div>
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--purple-bg)">🔄</div>Transacções</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--purple-bg)">Nº</div>Transacções</div>
             <div class="card-value" id="ov-txns" style="color:var(--purple)">0</div>
             <div class="card-trend" id="ov-txns-trend" style="color:var(--text2)">QR + Manual</div>
           </div>
@@ -355,23 +448,23 @@ tr:hover td{background:rgba(255,255,255,0.02);}
 
         <div class="chart-grid">
           <div class="chart-card">
-            <div class="chart-title">Receita por dia (últimos 7 dias)</div>
+            <div class="chart-title">Volume de pagamentos<span class="chart-note">Últimos 7 dias · Kz</span></div>
             <div class="bar-chart" id="bar-chart"></div>
           </div>
           <div class="chart-card">
-            <div class="chart-title">Canal de pagamento</div>
+            <div class="chart-title">Canal de pagamento<span class="chart-note">Período seleccionado</span></div>
             <div class="donut-wrap">
               <div class="donut">
                 <svg width="100" height="100" viewBox="0 0 100 100">
                   <circle cx="50" cy="50" r="35" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="12"/>
-                  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--green2)" stroke-width="12" stroke-dasharray="154 66" id="donut-qr"/>
-                  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--gold)" stroke-width="12" stroke-dasharray="66 154" stroke-dashoffset="-154" id="donut-manual"/>
+                  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--green2)" stroke-width="12" stroke-dasharray="0 220" id="donut-qr"/>
+                  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--gold)" stroke-width="12" stroke-dasharray="0 220" id="donut-manual"/>
                 </svg>
-                <div class="donut-label"><strong id="donut-pct">70%</strong><small>QR Code</small></div>
+                <div class="donut-label"><strong id="donut-pct">—</strong><small>QR Code</small></div>
               </div>
               <div class="donut-legend" style="padding:0 8px;">
-                <div class="legend-item"><div style="display:flex;align-items:center;"><div class="legend-dot" style="background:var(--green2)"></div>QR Code</div><span id="leg-qr" style="color:var(--green2);font-weight:600;">70%</span></div>
-                <div class="legend-item"><div style="display:flex;align-items:center;"><div class="legend-dot" style="background:var(--gold)"></div>Manual</div><span id="leg-manual" style="color:var(--gold);font-weight:600;">30%</span></div>
+                <div class="legend-item"><div style="display:flex;align-items:center;"><div class="legend-dot" style="background:var(--green2)"></div>QR Code</div><span id="leg-qr" style="color:var(--green2);font-weight:600;">—</span></div>
+                <div class="legend-item"><div style="display:flex;align-items:center;"><div class="legend-dot" style="background:var(--gold)"></div>Manual</div><span id="leg-manual" style="color:var(--gold);font-weight:600;">—</span></div>
               </div>
             </div>
           </div>
@@ -394,22 +487,22 @@ tr:hover td{background:rgba(255,255,255,0.02);}
       <div class="page" id="page-revenue">
         <div class="cards-grid">
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--green-bg)">💰</div>Receita bruta</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--green-bg)">Kz</div>Receita bruta</div>
             <div class="card-value" id="rev-gross" style="color:var(--green2)">0 AKZ</div>
             <div class="card-trend trend-up">Total cobrado aos passageiros</div>
           </div>
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">⚡</div>Comissões (1,5%)</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">%</div>Comissões (1,5%)</div>
             <div class="card-value" id="rev-comm" style="color:var(--gold)">0 AKZ</div>
             <div class="card-trend trend-up">Receita YelaPay+</div>
           </div>
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--blue-bg)">🏦</div>Líquido motoristas</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--blue-bg)">Kz</div>Líquido motoristas</div>
             <div class="card-value" id="rev-net" style="color:var(--blue)">0 AKZ</div>
             <div class="card-trend" style="color:var(--text2)">Após comissão YelaPay+</div>
           </div>
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--purple-bg)">📈</div>Taxa de comissão</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--purple-bg)">%</div>Taxa de comissão</div>
             <div class="card-value" style="color:var(--purple)">1,5%</div>
             <div class="card-trend" style="color:var(--text2)">B2C · Por transacção</div>
           </div>
@@ -431,7 +524,7 @@ tr:hover td{background:rgba(255,255,255,0.02);}
       <div class="page" id="page-commissions">
         <div class="cards-grid" style="grid-template-columns:repeat(3,1fr);">
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">⚡</div>Comissões geradas</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--gold-bg)">%</div>Comissões geradas</div>
             <div class="card-value" id="comm-total" style="color:var(--gold)">0 AKZ</div>
             <div class="card-trend trend-up">Receita YelaPay+</div>
           </div>
@@ -441,7 +534,7 @@ tr:hover td{background:rgba(255,255,255,0.02);}
             <div class="card-trend" style="color:var(--text2)">Modelo B2C standard</div>
           </div>
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--blue-bg)">🔄</div>Transacções cobradas</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--blue-bg)">Nº</div>Transacções cobradas</div>
             <div class="card-value" id="comm-txns" style="color:var(--blue)">0</div>
             <div class="card-trend" style="color:var(--text2)">Com comissão aplicada</div>
           </div>
@@ -527,7 +620,7 @@ tr:hover td{background:rgba(255,255,255,0.02);}
             <div class="card-value" style="color:var(--gold);font-size:14px;">Luanda→Cacuaco</div>
           </div>
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--blue-bg)">💰</div>Tarifa média</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--blue-bg)">Kz</div>Tarifa média</div>
             <div class="card-value" style="color:var(--blue)">300 AKZ</div>
           </div>
         </div>
@@ -635,7 +728,7 @@ tr:hover td{background:rgba(255,255,255,0.02);}
         </div>
       </div>
 
-    </div><!-- /content -->
+    </main><!-- /content -->
   </div><!-- /main -->
 </div><!-- /app -->
 
@@ -720,6 +813,9 @@ function genDemoTxns(count) {
 
 // ── CARREGAR DADOS DA API REAL ────────────────────────────────
 async function loadAPIData() {
+  const refresh = document.getElementById('refresh-data');
+  if(refresh.disabled) return;
+  refresh.disabled = true;
   showLoadingBanner('A carregar dados...');
   try {
     const [usersR, vehiclesR, routesR, statsR, txnsR] = await Promise.all([
@@ -782,14 +878,17 @@ async function loadAPIData() {
     }
 
     hideLoadingBanner();
-    showAPIBadge(txnsR.ok, raw.length);
+    showAPIBadge(failed.length===0);
     initDashboard();
   } catch(err) {
+    showAPIBadge(false);
     console.warn('API inacessível:', err);
     hideLoadingBanner();
     showErrorBanner('Sem ligação ao servidor. Verifica a internet e carrega em Actualizar.');
     drivers = []; apiRoutes = []; allTxns = [];
     initDashboard();
+  } finally {
+    refresh.disabled = false;
   }
 }
 
@@ -826,24 +925,10 @@ function hideLoadingBanner() {
   if(b) setTimeout(()=>b.remove(), 1000);
 }
 
-function showAPIBadge(connected, txnCount) {
-  const btn = document.querySelector('.refresh-btn');
-  if(btn){
-    const label = connected
-      ? (txnCount > 0 ? `↻ ${txnCount} transaccoes reais` : '↻ API ligada (sem dados)')
-      : '↻ Modo Demo';
-    btn.textContent = label;
-    btn.style.background = connected ? 'var(--green-bg)' : 'var(--gold-bg)';
-    btn.style.color = connected ? 'var(--green2)' : 'var(--gold)';
-    btn.style.borderColor = connected
-      ? 'rgba(39,196,154,0.2)' : 'rgba(201,168,76,0.2)';
-    setTimeout(()=>{
-      btn.textContent = '↻ Actualizar';
-      btn.style.background = '';
-      btn.style.color = '';
-      btn.style.borderColor = '';
-    }, 4000);
-  }
+function showAPIBadge(connected) {
+  const badge = document.getElementById('connection-status');
+  badge.dataset.state = connected ? 'ok' : 'error';
+  badge.textContent = connected ? (DEMO ? 'Demonstração' : 'Dados actualizados') : 'Dados indisponíveis';
 }
 
 function filterByPeriod(txns, period) {
@@ -916,7 +1001,14 @@ function goPage(id){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
-  event.currentTarget.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.removeAttribute('aria-current');
+    if(item.dataset.page === id){
+      item.classList.add('active');
+      item.setAttribute('aria-current','page');
+    }
+  });
+  document.getElementById('main-content').scrollTop = 0;
   document.getElementById('page-title').textContent = pageTitles[id]||id;
   renderPage(id);
 }
@@ -969,12 +1061,12 @@ function renderOverview(txns){
   setText('ov-txns', txns.length.toLocaleString('pt-PT'));
 
   const label = currentPeriod==='day'?'hoje':currentPeriod==='week'?'esta semana':'este mês';
-  setText('ov-revenue-trend', '↑ Receita bruta '+label);
-  setText('ov-commission-trend', '↑ '+((comm/gross*100)||0).toFixed(1)+'% da receita bruta');
+  setText('ov-revenue-trend', 'Receita bruta '+label);
+  setText('ov-commission-trend', ''+((comm/gross*100)||0).toFixed(1)+'% da receita bruta');
   setText('ov-passengers-trend', 'Total '+label);
   setText('ov-txns-trend', txns.filter(t=>t.channel==='qr').length+' QR · '+txns.filter(t=>t.channel==='manual').length+' Manual');
 
-  renderBarChart(txns);
+  renderBarChart(allTxns);
   renderDonut(txns);
   renderTopDrivers(txns);
 }
@@ -991,30 +1083,35 @@ function renderBarChart(txns){
     const label = i===0?'Hoje':d.toLocaleDateString('pt-PT',{weekday:'short'});
     bars.push({total,label});
   }
+  const chart = document.getElementById('bar-chart');
+  if(!bars.some(b=>b.total>0)){
+    chart.innerHTML='<p class="chart-empty" style="width:100%">Sem pagamentos nos últimos 7 dias</p>';
+    return;
+  }
+  const compact = new Intl.NumberFormat('pt-PT',{notation:'compact',maximumFractionDigits:1});
   const max = Math.max(...bars.map(b=>b.total),1);
   const html = bars.map(b=>`
     <div class="bar-wrap">
-      <div class="bar-val">${b.total>0?(b.total/1000).toFixed(0)+'K':''}</div>
-      <div class="bar" style="height:${Math.max(b.total/max*100,4)}px"></div>
+      <div class="bar-val">${b.total>0?compact.format(b.total):''}</div>
+      <div class="bar" style="height:${b.total/max*112}px"></div>
       <div class="bar-label">${b.label}</div>
     </div>`).join('');
-  document.getElementById('bar-chart').innerHTML=html;
+  chart.innerHTML=html;
 }
 
 function renderDonut(txns){
   const qr = txns.filter(t=>t.channel==='qr').length;
-  const manual = txns.length - qr;
-  const pct = txns.length>0?Math.round(qr/txns.length*100):70;
+  const pct = txns.length>0?Math.round(qr/txns.length*100):0;
   const circ = 2*Math.PI*35;
   const qrLen = circ*pct/100;
-  const manLen = circ-qrLen;
+  const manLen = txns.length ? circ-qrLen : 0;
   const qrEl=document.getElementById('donut-qr');
   const manEl=document.getElementById('donut-manual');
   if(qrEl) qrEl.setAttribute('stroke-dasharray',`${qrLen} ${manLen}`);
   if(manEl){ manEl.setAttribute('stroke-dasharray',`${manLen} ${qrLen}`); manEl.setAttribute('stroke-dashoffset',`-${qrLen}`);}
-  setText('donut-pct',pct+'%');
-  setText('leg-qr',pct+'%');
-  setText('leg-manual',(100-pct)+'%');
+  setText('donut-pct',txns.length ? pct+'%' : '—');
+  setText('leg-qr',txns.length ? pct+'%' : '—');
+  setText('leg-manual',txns.length ? (100-pct)+'%' : '—');
 }
 
 function renderTopDrivers(txns){
@@ -1031,7 +1128,7 @@ function renderTopDrivers(txns){
   const tbody = document.getElementById('top-drivers-table');
   if(!tbody)return;
   if(sorted.length===0){tbody.innerHTML=`<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3);">Sem transacções no período seleccionado</td></tr>`;return;}
-  tbody.innerHTML = sorted.map(d=>`<tr><td class='td-main'>${esc(d.driver.name)}</td><td class='td-mono'>${esc(d.driver.plate)}</td><td>${d.pax}</td><td class='td-green'>+${d.amount.toLocaleString('pt-PT')} AKZ</td><td class='td-gold'>${d.commission.toLocaleString('pt-PT')} AKZ</td><td><span class='status s-active'><span class='status-dot'></span>Activo</span></td></tr>`).join('');
+  tbody.innerHTML = sorted.map(d=>`<tr><td class='td-main'>${esc(d.driver.name)}</td><td class='td-mono'>${esc(d.driver.plate)}</td><td>${d.pax}</td><td class='td-green'>+${d.amount.toLocaleString('pt-PT')} AKZ</td><td class='td-gold'>${d.commission.toLocaleString('pt-PT')} AKZ</td><td><span class='status ${d.driver.status==='active'?'s-active':'s-inactive'}'><span class='status-dot'></span>${d.driver.status==='active'?'Activo':d.driver.status==='inactive'?'Inactivo':'—'}</span></td></tr>`).join('');
 }
 
 // ── RECEITAS ─────────────────────────────────────────────────
