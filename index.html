@@ -350,6 +350,14 @@ body{font-family:'DM Sans',sans-serif;color:var(--text);font-size:14px;line-heig
 .f-err{font-size:12px;color:#E24B4A;margin-top:8px;min-height:0;}
 .btn-full[disabled],.btn-secondary[disabled]{opacity:0.55;pointer-events:none;}
 .txn-pending{opacity:0.7;}
+.ui-dlg{position:fixed;inset:0;z-index:3000;background:rgba(5,12,24,0.72);display:none;align-items:center;justify-content:center;padding:24px;}
+.ui-dlg.show{display:flex;}
+.ui-dlg-box{width:100%;max-width:340px;background:#12263F;border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:22px 20px 16px;box-shadow:0 20px 60px rgba(0,0,0,0.5);}
+.ui-dlg-msg{font-size:15px;line-height:1.5;color:#fff;white-space:pre-line;margin-bottom:18px;}
+.ui-dlg-btns{display:flex;gap:10px;}
+.ui-dlg-btns button{flex:1;min-height:46px;border-radius:12px;border:0;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;cursor:pointer;}
+.ui-dlg-ok{background:var(--green2);color:#0B1F3A;}
+.ui-dlg-cancel{background:rgba(255,255,255,0.08);color:#fff;}
 .offline-banner.offline{background:rgba(226,75,74,0.95);color:#fff;}
 .offline-banner.syncing{background:rgba(201,168,76,0.95);color:#fff;}
 .offline-banner.synced{background:rgba(26,127,90,0.95);color:#fff;}
@@ -500,6 +508,15 @@ body{font-family:'DM Sans',sans-serif;color:var(--text);font-size:14px;line-heig
   <span id="offline-msg">Sem internet — modo offline activo</span>
 </div>
 <div class="demo-badge" id="demo-badge" onclick="showDemoInfo()">MODO DEMO</div>
+<div class="ui-dlg" id="ui-dlg" role="alertdialog" aria-modal="true" aria-labelledby="ui-dlg-msg">
+  <div class="ui-dlg-box">
+    <div class="ui-dlg-msg" id="ui-dlg-msg"></div>
+    <div class="ui-dlg-btns">
+      <button class="ui-dlg-cancel" id="ui-dlg-cancel">Cancelar</button>
+      <button class="ui-dlg-ok" id="ui-dlg-ok">OK</button>
+    </div>
+  </div>
+</div>
 <div class="sync-queue-badge" id="sync-badge" onclick="syncNow()">
   ↑ <span id="sync-count">0</span> por sincronizar
 </div>
@@ -1041,6 +1058,26 @@ function rm(k){try{localStorage.removeItem(k);}catch(e){}}
 
 // ── HELPERS ──
 function setText(id,val){const el=document.getElementById(id);if(el)el.textContent=val;}
+
+// Janela de mensagem dentro da app (alert/confirm do browser são bloqueados
+// em vários contextos, ex.: dentro do Claude, e ficam feios numa PWA).
+const dlgQueue=[];let dlgOpen=false;
+function uiDialog(msg,withCancel){
+  return new Promise(resolve=>{dlgQueue.push({msg,withCancel,resolve});pumpDialog();});
+}
+function pumpDialog(){
+  if(dlgOpen||!dlgQueue.length)return;
+  const {msg,withCancel,resolve}=dlgQueue.shift();dlgOpen=true;
+  const box=document.getElementById('ui-dlg');
+  setText('ui-dlg-msg',msg);
+  const ok=document.getElementById('ui-dlg-ok'),cancel=document.getElementById('ui-dlg-cancel');
+  cancel.style.display=withCancel?'':'none';
+  const done=v=>{box.classList.remove('show');ok.onclick=cancel.onclick=null;dlgOpen=false;resolve(v);pumpDialog();};
+  ok.onclick=()=>done(true);cancel.onclick=()=>done(false);
+  box.classList.add('show');ok.focus();
+}
+function uiAlert(msg){return uiDialog(String(msg),false);}
+function uiConfirm(msg){return uiDialog(String(msg),true);}
 // Escapar tudo o que vem da API antes de ir para innerHTML (nomes e matrículas são escritos por outros utilizadores)
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function akz(n){return Number(n||0).toLocaleString('pt-PT',{maximumFractionDigits:2})+' AKZ';}
@@ -1163,7 +1200,7 @@ async function refreshMe(){
 }
 
 function showDemoInfo(){
-  alert('Modo demonstração\n\nOs dados ficam só neste telemóvel e o dinheiro é fictício. Novos passageiros recebem 5 000 AKZ de saldo demo.\n\nContas de teste:\n• '+window.YelaDemoApi.accounts.join('\n• ')+'\n\nPara usar o servidor real abre a app com ?demo=0');
+  uiAlert('Modo demonstração\n\nOs dados ficam só neste telemóvel e o dinheiro é fictício. Novos passageiros recebem 5 000 AKZ de saldo demo.\n\nContas de teste:\n• '+window.YelaDemoApi.accounts.join('\n• ')+'\n\nPara usar o servidor real abre a app com ?demo=0');
 }
 
 function setupPinInputs(prefix,count){
@@ -1218,24 +1255,24 @@ async function driverRegister(){
   const name=document.getElementById('r-name').value.trim();
   const phone=normPhone(document.getElementById('r-phone').value);
   const pin=getPin('rp',6);
-  if(!plate){alert('Introduz a matrícula do veículo');return;}
-  if(!name){alert('Introduz o teu nome completo');return;}
-  if(!validPhone(phone)){alert('Introduz um número de telefone válido (ex.: 923 456 789)');return;}
-  if(!validPin(pin)){alert('O PIN deve ter entre 4 e 6 dígitos');return;}
+  if(!plate){uiAlert('Introduz a matrícula do veículo');return;}
+  if(!name){uiAlert('Introduz o teu nome completo');return;}
+  if(!validPhone(phone)){uiAlert('Introduz um número de telefone válido (ex.: 923 456 789)');return;}
+  if(!validPin(pin)){uiAlert('O PIN deve ter entre 4 e 6 dígitos');return;}
 
   await once(btn,async()=>{
     let r;
     try{r=await api('/auth/register',{method:'POST',body:{phone,name,pin,role:'driver'}});}
-    catch(e){alert(NET_MSG);return;}
-    if(!r.ok){alert('❌ '+errPt(r,'Não foi possível criar a conta.'));return;}
+    catch(e){uiAlert(NET_MSG);return;}
+    if(!r.ok){uiAlert('❌ '+errPt(r,'Não foi possível criar a conta.'));return;}
     saveSession({token:r.data.token,user:r.data.user,vehicle:null});
     clearPin('rp',6);
 
     try{
       const v=await api('/vehicles',{method:'POST',body:{plate,type:vehicleType,capacity:vtype(vehicleType).capacity}});
       if(v.ok){session.vehicle=v.data;saveSession(session);}
-      else alert('⚠️ Conta criada, mas o veículo não foi registado: '+errPt(v)+'\nCorrige em Perfil → Veículo.');
-    }catch(e){alert('⚠️ Conta criada, mas o veículo não foi registado (sem ligação). Regista-o em Perfil → Veículo.');}
+      else uiAlert('⚠️ Conta criada, mas o veículo não foi registado: '+errPt(v)+'\nCorrige em Perfil → Veículo.');
+    }catch(e){uiAlert('⚠️ Conta criada, mas o veículo não foi registado (sem ligação). Regista-o em Perfil → Veículo.');}
     enterDriverApp();
   });
 }
@@ -1244,14 +1281,14 @@ async function driverLogin(){
   const btn=event?.currentTarget;
   const phone=normPhone(document.getElementById('d-phone').value);
   const pin=getPin('dp',6);
-  if(!validPhone(phone)){alert('Introduz o teu número de telefone');return;}
-  if(!validPin(pin)){alert('Introduz o PIN (4 a 6 dígitos)');return;}
+  if(!validPhone(phone)){uiAlert('Introduz o teu número de telefone');return;}
+  if(!validPin(pin)){uiAlert('Introduz o PIN (4 a 6 dígitos)');return;}
   await once(btn,async()=>{
     let r;
     try{r=await api('/auth/login',{method:'POST',body:{phone,pin}});}
-    catch(e){alert(NET_MSG);return;}
-    if(!r.ok){alert('❌ '+errPt(r,'Não foi possível entrar.'));return;}
-    if(r.data.user.role!=='driver'){alert('Esta conta não é de motorista. Entra como passageiro.');return;}
+    catch(e){uiAlert(NET_MSG);return;}
+    if(!r.ok){uiAlert('❌ '+errPt(r,'Não foi possível entrar.'));return;}
+    if(r.data.user.role!=='driver'){uiAlert('Esta conta não é de motorista. Entra como passageiro.');return;}
     saveSession({token:r.data.token,user:r.data.user,vehicle:null});
     clearPin('dp',6);
     session.vehicle=await loadOwnVehicle();saveSession(session);
@@ -1264,14 +1301,14 @@ async function passengerRegister(){
   const name=document.getElementById('pr-name').value.trim();
   const phone=normPhone(document.getElementById('pr-phone').value);
   const pin=getPin('prp',6);
-  if(!name){alert('Introduz o teu nome completo');return;}
-  if(!validPhone(phone)){alert('Introduz um número de telefone válido (ex.: 923 456 789)');return;}
-  if(!validPin(pin)){alert('O PIN deve ter entre 4 e 6 dígitos');return;}
+  if(!name){uiAlert('Introduz o teu nome completo');return;}
+  if(!validPhone(phone)){uiAlert('Introduz um número de telefone válido (ex.: 923 456 789)');return;}
+  if(!validPin(pin)){uiAlert('O PIN deve ter entre 4 e 6 dígitos');return;}
   await once(btn,async()=>{
     let r;
     try{r=await api('/auth/register',{method:'POST',body:{phone,name,pin,role:'passenger'}});}
-    catch(e){alert(NET_MSG);return;}
-    if(!r.ok){alert('❌ '+errPt(r,'Não foi possível criar a conta.'));return;}
+    catch(e){uiAlert(NET_MSG);return;}
+    if(!r.ok){uiAlert('❌ '+errPt(r,'Não foi possível criar a conta.'));return;}
     saveSession({token:r.data.token,user:r.data.user,vehicle:null});
     clearPin('prp',6);
     enterPassengerApp();
@@ -1282,14 +1319,14 @@ async function passengerLogin(){
   const btn=event?.currentTarget;
   const phone=normPhone(document.getElementById('p-phone').value);
   const pin=getPin('pp',6);
-  if(!validPhone(phone)){alert('Introduz o teu número de telefone');return;}
-  if(!validPin(pin)){alert('Introduz o PIN (4 a 6 dígitos)');return;}
+  if(!validPhone(phone)){uiAlert('Introduz o teu número de telefone');return;}
+  if(!validPin(pin)){uiAlert('Introduz o PIN (4 a 6 dígitos)');return;}
   await once(btn,async()=>{
     let r;
     try{r=await api('/auth/login',{method:'POST',body:{phone,pin}});}
-    catch(e){alert(NET_MSG);return;}
-    if(!r.ok){alert('❌ '+errPt(r,'Não foi possível entrar.'));return;}
-    if(r.data.user.role!=='passenger'){alert('Esta conta não é de passageiro. Entra como motorista.');return;}
+    catch(e){uiAlert(NET_MSG);return;}
+    if(!r.ok){uiAlert('❌ '+errPt(r,'Não foi possível entrar.'));return;}
+    if(r.data.user.role!=='passenger'){uiAlert('Esta conta não é de passageiro. Entra como motorista.');return;}
     saveSession({token:r.data.token,user:r.data.user,vehicle:null});
     clearPin('pp',6);
     enterPassengerApp();
@@ -1392,7 +1429,7 @@ function genQR(){
 
 // ── COBRANÇA (motorista) ──
 function openPayModal(){
-  if(!session?.vehicle){alert('Regista primeiro o teu veículo em Perfil → Veículo.');return;}
+  if(!session?.vehicle){uiAlert('Regista primeiro o teu veículo em Perfil → Veículo.');return;}
   selPax=1;selVal=300;
   updatePaxBtns();updateValBtns();updateSummary();
   document.getElementById('val-input').value='';
@@ -1515,7 +1552,7 @@ async function loadPassengerData(){
 let qrDriverData=null;
 function startQRScan(){
   if(!DEMO){
-    alert('A leitura de QR com a câmara ainda não está disponível nesta versão.\nPaga introduzindo a matrícula do veículo.');
+    uiAlert('A leitura de QR com a câmara ainda não está disponível nesta versão.\nPaga introduzindo a matrícula do veículo.');
     showManualEntry();
     return;
   }
@@ -1567,15 +1604,15 @@ async function confirmPassengerPayment(){
   const btn=event?.currentTarget;
   const plate=document.getElementById('p-plate-input').value.trim().toUpperCase();
   const val=parseInt(document.getElementById('p-val-input').value)||selPVal;
-  if(!plate){alert('Introduz a matrícula do veículo');return;}
-  if(!(val>0)){alert('Introduz o valor a pagar');return;}
+  if(!plate){uiAlert('Introduz a matrícula do veículo');return;}
+  if(!(val>0)){uiAlert('Introduz o valor a pagar');return;}
   await once(btn,()=>payDriver({plate,amount:val,pax:1,valPerPax:val,channel:'manual'}));
 }
 
 // Pagamento: o servidor debita a carteira, credita o motorista e calcula a comissão.
 async function payDriver({plate,amount,pax,valPerPax,channel,driverName}){
   if(wallet&&wallet.balance<amount&&navigator.onLine){
-    alert('❌ Saldo insuficiente.\nSaldo: '+akz(wallet.balance)+' · Valor: '+akz(amount));
+    uiAlert('❌ Saldo insuficiente.\nSaldo: '+akz(wallet.balance)+' · Valor: '+akz(amount));
     return;
   }
   const body={reference:genRef(),driver_plate:plate,amount,pax,val_per_pax:valPerPax,channel};
@@ -1592,7 +1629,7 @@ async function payDriver({plate,amount,pax,valPerPax,channel,driverName}){
   let r;
   try{r=await api('/transactions',{method:'POST',body});}
   catch(e){await queueOffline();return;}
-  if(!r.ok){alert('❌ '+errPt(r,'O pagamento não foi concluído.'));if(r.status===400)loadPassengerData();return;}
+  if(!r.ok){uiAlert('❌ '+errPt(r,'O pagamento não foi concluído.'));if(r.status===400)loadPassengerData();return;}
   resetPayForms();
   const t=r.data;
   showSuccess('Pagamento efectuado!',t.amount,t.reference,
@@ -1671,8 +1708,8 @@ function pGoTab(tab){
 }
 
 // ── LOGOUT ──
-function doLogout(){
-  if(!confirm('Tens a certeza que queres sair?'))return;
+async function doLogout(){
+  if(!(await uiConfirm('Tens a certeza que queres sair?')))return;
   clearSession();
   newCharge();
   goWelcome();
@@ -1716,12 +1753,12 @@ function loadPersonalInfo(){
 async function updateName(){
   const btn=event?.currentTarget;
   const name=document.getElementById('new-name').value.trim();
-  if(!name){alert('Introduz o teu nome');return;}
+  if(!name){uiAlert('Introduz o teu nome');return;}
   await once(btn,async()=>{
     let r;
     try{r=await api('/users/'+session.user.id,{method:'PATCH',body:{name}});}
-    catch(e){alert(NET_MSG);return;}
-    if(!r.ok){alert('❌ '+errPt(r));return;}
+    catch(e){uiAlert(NET_MSG);return;}
+    if(!r.ok){uiAlert('❌ '+errPt(r));return;}
     session.user=r.data;saveSession(session);
     enterPassengerApp();pGoTab('profile');loadPersonalInfo();
     document.getElementById('phone-success').classList.add('show');
@@ -1753,9 +1790,9 @@ function saveBankAccount(){
   const bank=document.getElementById('bank-name').value;
   const iban=document.getElementById('bank-iban').value.trim().toUpperCase();
   const holder=document.getElementById('bank-holder').value.trim();
-  if(!bank){alert('Selecciona o banco');return;}
-  if(!iban||iban.length<10){alert('Introduz um IBAN válido');return;}
-  if(!holder){alert('Introduz o nome do titular');return;}
+  if(!bank){uiAlert('Selecciona o banco');return;}
+  if(!iban||iban.length<10){uiAlert('Introduz um IBAN válido');return;}
+  if(!holder){uiAlert('Introduz o nome do titular');return;}
   sv(bankKey('yp_bank_driver'),{bank,iban,holder});
   document.getElementById('bank-success').classList.add('show');
   loadBankPanel();
@@ -1764,8 +1801,8 @@ function saveBankAccount(){
 function savePaymentMethod(){
   const bank=document.getElementById('pay-bank-name').value;
   const iban=document.getElementById('pay-iban').value.trim().toUpperCase();
-  if(!bank){alert('Selecciona o banco');return;}
-  if(!iban||iban.length<10){alert('Introduz um IBAN válido');return;}
+  if(!bank){uiAlert('Selecciona o banco');return;}
+  if(!iban||iban.length<10){uiAlert('Introduz um IBAN válido');return;}
   sv(bankKey('yp_payment_method'),{bank,iban});
   document.getElementById('payment-method-success').classList.add('show');
   setTimeout(()=>document.getElementById('payment-method-success').classList.remove('show'),3000);
@@ -1823,14 +1860,14 @@ async function changePin(role){
   const ok=document.getElementById(`pin-${role}-success`);
   const bad=document.getElementById(`pin-${role}-error`);
   ok.classList.remove('show');bad.classList.remove('show');
-  if(!validPin(oldPin)){alert('Introduz o PIN actual');return;}
-  if(!validPin(newPin)){alert('O novo PIN deve ter entre 4 e 6 dígitos');return;}
+  if(!validPin(oldPin)){uiAlert('Introduz o PIN actual');return;}
+  if(!validPin(newPin)){uiAlert('O novo PIN deve ter entre 4 e 6 dígitos');return;}
   if(newPin!==confPin){bad.classList.add('show');return;}
   await once(btn,async()=>{
     let r;
     try{r=await api('/auth/set-pin',{method:'POST',body:{currentPin:oldPin,pin:newPin}});}
-    catch(e){alert(NET_MSG);return;}
-    if(!r.ok){alert('❌ '+errPt(r));bad.classList.add('show');return;}
+    catch(e){uiAlert(NET_MSG);return;}
+    if(!r.ok){uiAlert('❌ '+errPt(r));bad.classList.add('show');return;}
     [p+'old-pin-',p+'new-pin-',p+'conf-pin-'].forEach(x=>clearPin(x,6));
     ok.classList.add('show');
   });
@@ -1970,7 +2007,7 @@ async function syncNow(){
   await updateSyncBadge();
   if(failed.length){
     hideOfflineBanner();
-    alert('⚠️ '+failed.length+' pagamento(s) feitos sem internet não foram cobrados:\n\n'+
+    uiAlert('⚠️ '+failed.length+' pagamento(s) feitos sem internet não foram cobrados:\n\n'+
       failed.map(f=>'• '+f.plate+' · '+akz(f.amount)+' — '+f.msg).join('\n'));
   }else if(synced>0){
     showOfflineBanner('synced','✅ '+synced+' pagamento(s) sincronizado(s)!');
