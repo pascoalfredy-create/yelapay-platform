@@ -9,10 +9,11 @@ import {
   transactionsTable,
   walletsTable,
 } from "@workspace/db";
+import { requireRole } from "../middleware/auth";
 
 const router: IRouter = Router();
 
-router.get("/stats", async (_req, res): Promise<void> => {
+router.get("/stats", requireRole("admin"), async (_req, res): Promise<void> => {
   const [totalUsersRow] = await db.select({ total: count() }).from(usersTable);
   const [driversRow] = await db
     .select({ total: count() })

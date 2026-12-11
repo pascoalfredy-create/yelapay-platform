@@ -9,5 +9,6 @@
 export interface TripInput {
   vehicleId: number;
   routeId: number;
-  driverId: number;
+  /** Admins only; drivers always start trips as themselves */
+  driverId?: number;
 }

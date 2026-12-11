@@ -5,28 +5,34 @@
  * YelaPay+ API — digital payment platform for informal transport in Angola
  * OpenAPI spec version: 0.1.0
  */
-import type { RideTransactionInputStatus } from './rideTransactionInputStatus';
+import type { RideTransactionInputChannel } from './rideTransactionInputChannel';
 
+/**
+ * Passenger pays a driver identified by vehicle plate. The passenger is the authenticated user; driver, commission and status are decided by the server. `reference` is client-generated and makes the call idempotent (safe to retry from the offline queue).
+
+ */
 export interface RideTransactionInput {
-  reference?: string;
-  driver_id?: number;
-  driver_name?: string;
-  driver_plate?: string;
-  passenger_id?: number;
-  /** @minimum 0 */
-  amount: number;
-  /** @minimum 0 */
-  commission?: number;
   /**
-     * @minimum 0
-     * @maximum 1
+     * @minLength 8
+     * @maxLength 64
      */
-  commission_rate?: number;
-  channel?: string;
-  model?: string;
-  status?: RideTransactionInputStatus;
-  /** @minimum 1 */
+  reference: string;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  driver_plate: string;
+  /**
+     * @minimum 1
+     * @maximum 10000000
+     */
+  amount: number;
+  /**
+     * @minimum 1
+     * @maximum 50
+     */
   pax?: number;
-  /** @minimum 0 */
+  /** @minimum 1 */
   val_per_pax?: number;
+  channel?: RideTransactionInputChannel;
 }

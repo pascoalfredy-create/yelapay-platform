@@ -3,14 +3,15 @@
 // Guarda todos os recursos da app no telemóvel
 // ─────────────────────────────────────────────────────────────
 
-const CACHE_NAME = 'yelapay-v6';
+const CACHE_NAME = 'yelapay-v8';
 const OFFLINE_URL = '/yelapay-platform/';
 
 // Recursos a guardar em cache (app shell)
 const CACHE_URLS = [
   '/yelapay-platform/',
   '/yelapay-platform/index.html',
-  'https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap',
+  '/yelapay-platform/demo-api.js',
+  '/yelapay-platform/fonts/inter-var-latin.woff2',
 ];
 
 // Instalar — guardar recursos em cache
@@ -37,18 +38,24 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
-  // Pedidos à API — tentar rede primeiro, falhar silenciosamente
-  if(url.hostname.includes('onrender.com')){
+  // Pedidos à API — sempre pela rede, nunca da cache.
+  // Sem rede devolve 503 explícito: a app trata isso como "offline" e põe o
+  // pagamento na fila. (Antes devolvia 200 com [], o que fazia um pagamento
+  // falhado parecer aceite.)
+  if(url.pathname.includes('/api/') && url.origin !== self.location.origin || url.hostname.includes('onrender.com')){
     event.respondWith(
-      fetch(event.request).catch(() => {
-        // API offline — retornar resposta vazia
-        return new Response(JSON.stringify([]), {
+      fetch(event.request).catch(() =>
+        new Response(JSON.stringify({ error: 'offline', offline: true }), {
+          status: 503,
           headers: {'Content-Type': 'application/json'}
-        });
-      })
+        })
+      )
     );
     return;
   }
+
+  // Só fazemos cache de GETs; tudo o resto vai directo à rede.
+  if(event.request.method !== 'GET') return;
 
   // Fontes Google — cache first
   if(url.hostname.includes('fonts.googleapis.com') || url.hostname.includes('fonts.gstatic.com')){
@@ -96,4 +103,3 @@ async function syncPendingTransactions(){
   const clients = await self.clients.matchAll();
   clients.forEach(client => client.postMessage({type: 'SYNC_NOW'}));
 }
-Add Service Worker for offline mode

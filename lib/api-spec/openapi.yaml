@@ -4,6 +4,8 @@ info:
   title: Api
   version: 0.1.0
   description: YelaPay+ API — digital payment platform for informal transport in Angola
+security:
+  - bearerAuth: []
 servers:
   - url: /api
     description: Base API path
@@ -21,7 +23,7 @@ tags:
   - name: routes
     description: Transport route management
   - name: vehicles
-    description: Vehicle (candongueiro/kupapata) management
+    description: Vehicle (taxi/moto) management
   - name: trips
     description: Trip lifecycle management
   - name: stats
@@ -32,6 +34,7 @@ paths:
     get:
       operationId: healthCheck
       tags: [health]
+      security: []
       summary: Health check
       description: Returns server health status
       responses:
@@ -47,6 +50,7 @@ paths:
     post:
       operationId: login
       tags: [auth]
+      security: []
       summary: Login with phone and PIN
       requestBody:
         required: true
@@ -69,6 +73,38 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Invalid phone or PIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      security: []
+      summary: Self-register as a passenger or driver (creates wallet, returns token)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthToken"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Phone already registered
           content:
             application/json:
               schema:
@@ -99,6 +135,7 @@ paths:
     post:
       operationId: setupPin
       tags: [auth]
+      security: []
       summary: Set a PIN for the first time (no existing PIN required)
       requestBody:
         required: true
@@ -420,7 +457,7 @@ paths:
     post:
       operationId: createTransaction
       tags: [transactions]
-      summary: Create a new ride transaction
+      summary: Passenger pays a driver (debits passenger wallet, credits driver wallet net of commission)
       requestBody:
         required: true
         content:
@@ -428,14 +465,32 @@ paths:
             schema:
               $ref: "#/components/schemas/RideTransactionInput"
       responses:
-        "201":
-          description: Transaction created
+        "200":
+          description: Same reference already paid by this passenger (idempotent replay)
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/RideTransaction"
+        "201":
+          description: Payment completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RideTransaction"
+        "404":
+          description: Vehicle not found or inactive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Reference already used by another payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "400":
-          description: Invalid input
+          description: Invalid input or insufficient balance
           content:
             application/json:
               schema:
@@ -617,7 +672,7 @@ paths:
           name: type
           schema:
             type: string
-            enum: [candongueiro, kupapata, taxi]
+            enum: [taxi, moto]
       responses:
         "200":
           description: List of vehicles
@@ -835,15 +890,9 @@ paths:
     post:
       operationId: payForTrip
       tags: [trips]
-      summary: Passenger pays for a trip
+      summary: Authenticated passenger pays the route fare for an active trip
       parameters:
         - $ref: "#/components/parameters/IdParam"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TripPaymentInput"
       responses:
         "201":
           description: Payment successful
@@ -966,6 +1015,8 @@ components:
           enum: [passenger, driver, admin]
         pin:
           type: string
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
 
     UserUpdate:
       type: object
@@ -978,6 +1029,8 @@ components:
           enum: [active, suspended]
         pin:
           type: string
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
 
     # ── Wallets ──
     Wallet:
@@ -1005,7 +1058,8 @@ components:
         amount:
           type: number
           minimum: 1
-          description: Amount in AOA to add
+          maximum: 10000000
+          description: Amount in AOA to add (max 2 decimal places)
 
     TransferInput:
       type: object
@@ -1018,8 +1072,10 @@ components:
         amount:
           type: number
           minimum: 1
+          maximum: 10000000
         description:
           type: string
+          maxLength: 200
 
     # ── Transactions ──
     Transaction:
@@ -1087,42 +1143,35 @@ components:
 
     RideTransactionInput:
       type: object
-      required: [amount]
+      description: >
+        Passenger pays a driver identified by vehicle plate. The passenger is the
+        authenticated user; driver, commission and status are decided by the server.
+        `reference` is client-generated and makes the call idempotent (safe to retry
+        from the offline queue).
+      required: [reference, driver_plate, amount]
       properties:
         reference:
           type: string
-        driver_id:
-          type: integer
-        driver_name:
-          type: string
+          minLength: 8
+          maxLength: 64
         driver_plate:
           type: string
-        passenger_id:
-          type: integer
+          minLength: 1
+          maxLength: 20
         amount:
           type: number
-          minimum: 0
-        commission:
-          type: number
-          minimum: 0
-        commission_rate:
-          type: number
-          minimum: 0
-          maximum: 1
-        channel:
-          type: string
-        model:
-          type: string
-        status:
-          type: string
-          enum: [pending, completed, failed]
-          default: pending
+          minimum: 1
+          maximum: 10000000
         pax:
           type: integer
           minimum: 1
+          maximum: 50
         val_per_pax:
           type: number
-          minimum: 0
+          minimum: 1
+        channel:
+          type: string
+          enum: [qr, manual]
 
     # ── Routes ──
     Route:
@@ -1220,7 +1269,7 @@ components:
           type: string
         type:
           type: string
-          enum: [candongueiro, kupapata, taxi]
+          enum: [taxi, moto]
         capacity:
           type: integer
         status:
@@ -1237,16 +1286,17 @@ components:
 
     VehicleInput:
       type: object
-      required: [driverId, plate, type, capacity]
+      required: [plate, type, capacity]
       properties:
         driverId:
           type: integer
+          description: Admins only; drivers always register vehicles to themselves
         plate:
           type: string
           minLength: 1
         type:
           type: string
-          enum: [candongueiro, kupapata, taxi]
+          enum: [taxi, moto]
         capacity:
           type: integer
           minimum: 1
@@ -1260,7 +1310,7 @@ components:
           type: string
         type:
           type: string
-          enum: [candongueiro, kupapata, taxi]
+          enum: [taxi, moto]
         capacity:
           type: integer
           minimum: 1
@@ -1303,7 +1353,7 @@ components:
 
     TripInput:
       type: object
-      required: [vehicleId, routeId, driverId]
+      required: [vehicleId, routeId]
       properties:
         vehicleId:
           type: integer
@@ -1311,6 +1361,7 @@ components:
           type: integer
         driverId:
           type: integer
+          description: Admins only; drivers always start trips as themselves
 
     TripUpdate:
       type: object
@@ -1340,16 +1391,6 @@ components:
           type: string
           format: date-time
 
-    TripPaymentInput:
-      type: object
-      required: [passengerId]
-      properties:
-        passengerId:
-          type: integer
-        amount:
-          type: number
-          description: Override fare amount (optional, uses route fare if omitted)
-
     # ── Auth ──
     LoginInput:
       type: object
@@ -1360,8 +1401,26 @@ components:
           minLength: 9
         pin:
           type: string
-          minLength: 4
-          maxLength: 6
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
+
+    RegisterInput:
+      type: object
+      required: [phone, name, pin, role]
+      properties:
+        phone:
+          type: string
+          minLength: 9
+        name:
+          type: string
+          minLength: 1
+        pin:
+          type: string
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
+        role:
+          type: string
+          enum: [passenger, driver]
 
     AuthToken:
       type: object
@@ -1381,8 +1440,8 @@ components:
           minLength: 9
         pin:
           type: string
-          minLength: 4
-          maxLength: 6
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
 
     SetPinInput:
       type: object
@@ -1393,8 +1452,8 @@ components:
           description: The current PIN (required to change)
         pin:
           type: string
-          minLength: 4
-          maxLength: 6
+          pattern: "^[0-9]{6}$"
+          description: Exactly 6 digits
 
     # ── Stats ──
     PlatformStats:

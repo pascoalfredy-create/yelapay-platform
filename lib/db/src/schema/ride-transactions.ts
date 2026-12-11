@@ -1,10 +1,12 @@
-import { pgTable, serial, integer, numeric, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, numeric, text, timestamp, check } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const rideTransactionsTable = pgTable("ride_transactions", {
   id: serial("id").primaryKey(),
-  reference: text("reference"),
+  // Client-generated, used for idempotent retries from the offline queue.
+  reference: text("reference").unique(),
   driverId: integer("driver_id"),
   driverName: text("driver_name"),
   driverPlate: text("driver_plate"),
@@ -18,7 +20,9 @@ export const rideTransactionsTable = pgTable("ride_transactions", {
   pax: integer("pax"),
   valPerPax: numeric("val_per_pax", { precision: 14, scale: 2 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  check("ride_transactions_amount_positive", sql`${t.amount} > 0`),
+]);
 
 export const insertRideTransactionSchema = createInsertSchema(rideTransactionsTable).omit({
   id: true,

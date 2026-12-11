@@ -13,5 +13,9 @@ export interface UserInput {
   /** @minLength 1 */
   name: string;
   role: UserInputRole;
+  /**
+     * Exactly 6 digits
+     * @pattern ^[0-9]{6}$
+     */
   pin?: string;
 }

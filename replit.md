@@ -1,6 +1,6 @@
 # YelaPay+
 
-A REST API backend for YelaPay+, a digital payment platform for informal transport (candongueiros, kupapatas, taxis) in Angola. Passengers and drivers transact in AOA (Angolan Kwanza) via digital wallets.
+A REST API backend for YelaPay+, a digital payment platform for informal transport (taxis and motos) in Angola. Passengers and drivers transact in AOA (Angolan Kwanza) via digital wallets.
 
 ## Run & Operate
 
@@ -9,7 +9,9 @@ A REST API backend for YelaPay+, a digital payment platform for informal transpo
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `TEST_DATABASE_URL=postgres://… pnpm --filter @workspace/api-server test` — integration tests (needs a throwaway Postgres with the schema pushed; tables are truncated)
+- Required env: `DATABASE_URL` — Postgres connection string; `SESSION_SECRET` — JWT signing secret
+- Optional env: `COMMISSION_RATE` — platform commission on ride payments (default `0.015`)
 
 ## Stack
 
@@ -32,8 +34,16 @@ A REST API backend for YelaPay+, a digital payment platform for informal transpo
 
 - Contract-first: OpenAPI spec drives both Zod validators and React Query hooks via Orval codegen
 - Wallets are auto-created when a user is registered; balance is stored as `numeric(14,2)` in AOA
-- Trip payments atomically debit the passenger wallet and credit the driver wallet in a single request
-- Route fare is used as the default payment amount if the passenger doesn't override it
+- Every balance movement runs in one DB transaction: wallets are locked `FOR UPDATE` in id order (no deadlocks), the debit is a conditional `UPDATE … WHERE balance >= amount`, and `wallets.balance >= 0` is a CHECK constraint as a backstop (`src/lib/ledger.ts`)
+- Money is validated as ≤ 2 decimals and passed to Postgres as exact strings; no float arithmetic on balances (`src/lib/money.ts`)
+- Auth: everything except `/healthz`, `/auth/login`, `/auth/register`, `/auth/setup-pin` requires a Bearer token. `requireAuth` re-reads the user on every request, so suspension and role changes apply immediately
+- Authorization: admins manage users, routes, stats and top-ups; drivers manage their own vehicles and trips; users only see and move their own money
+- Amounts are never trusted from the client: trip fare comes from the route; ride payments (`POST /transactions`) take driver from the plate, payer from the token, commission/status from the server
+- `POST /transactions` is idempotent on `reference` (unique), so the offline queue can retry safely
+- Platform commission is recorded on the ride transaction for settlement; the driver wallet is credited the gross amount
+- Route fare is always the trip payment amount
+- PINs are exactly 6 digits everywhere (register, login, set-pin, admin create/reset), stored as bcrypt hashes
+- Vehicle types are `taxi` or `moto` (CHECK constraint); run `lib/db/sql/migrate-vehicle-types.sql` before pushing the schema to a database with old `candongueiro`/`kupapata` rows
 - Numeric DB fields (`balance`, `amount`, `fare`) are serialized to `number` in JSON responses (not strings)
 
 ## Product
@@ -42,7 +52,7 @@ A REST API backend for YelaPay+, a digital payment platform for informal transpo
 - **Wallets** — each user has one digital wallet in AOA; supports top-up and peer transfer
 - **Transactions** — immutable ledger of all wallet movements (topup, payment, transfer)
 - **Routes** — named transport routes with origin, destination, fare, and distance
-- **Vehicles** — candongueiros, kupapatas, and taxis registered to drivers
+- **Vehicles** — taxis and motos registered to drivers
 - **Trips** — a driver starts a trip on a route; passengers pay to board; trip is ended when complete
 - **Stats** — platform-level dashboard aggregates (users, trips, volume, balances)
 
@@ -50,17 +60,20 @@ A REST API backend for YelaPay+, a digital payment platform for informal transpo
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/healthz` | Health check |
-| GET | `/api/users` | List users (filter: role, status, search) |
-| POST | `/api/users` | Create user (auto-creates wallet) |
+| GET | `/api/healthz` | Health check (public) |
+| POST | `/api/auth/register` | Self-register as passenger/driver (public) |
+| POST | `/api/auth/login` | Phone + PIN → JWT (public) |
+| GET | `/api/users` | List users (admin) |
+| POST | `/api/users` | Create user, any role (admin) |
 | GET | `/api/users/:id` | Get user |
 | PATCH | `/api/users/:id` | Update user |
 | DELETE | `/api/users/:id` | Delete user |
 | GET | `/api/users/:userId/wallet` | Get user's wallet |
-| POST | `/api/wallets/:id/topup` | Top up wallet balance |
-| POST | `/api/wallets/transfer` | Transfer between wallets |
-| GET | `/api/transactions` | List transactions (filter: walletId, userId, type, status) |
-| GET | `/api/transactions/:id` | Get transaction |
+| POST | `/api/wallets/:id/topup` | Top up wallet balance (admin, until a real funding source exists) |
+| POST | `/api/wallets/transfer` | Transfer from your own wallet |
+| GET | `/api/transactions` | List ride payments (own only, unless admin) |
+| POST | `/api/transactions` | Pay a driver by plate (idempotent on `reference`) |
+| GET | `/api/transactions/:id` | Get ride payment (own only, unless admin) |
 | GET | `/api/routes` | List routes |
 | POST | `/api/routes` | Create route |
 | GET | `/api/routes/:id` | Get route |
@@ -78,13 +91,15 @@ A REST API backend for YelaPay+, a digital payment platform for informal transpo
 | PATCH | `/api/trips/:id` | Update trip (e.g. end or cancel) |
 | POST | `/api/trips/:id/pay` | Passenger pays for trip |
 | GET | `/api/trips/:id/payments` | List trip payments |
-| GET | `/api/stats` | Platform-wide statistics |
+| GET | `/api/stats` | Platform-wide statistics (admin) |
 
 ## User preferences
 
 _Populate as you build — explicit user instructions worth remembering across sessions._
 
 ## Gotchas
+
+- Before pushing schema changes to production, run `lib/db/sql/preflight-security-constraints.sql`: the CHECK/UNIQUE constraints fail if old rows violate them
 
 - After any OpenAPI spec change, always run `pnpm --filter @workspace/api-spec run codegen` before typechecking the server
 - Query param Zod schemas are named `*QueryParams` (e.g. `ListUsersQueryParams`), not `*Params`

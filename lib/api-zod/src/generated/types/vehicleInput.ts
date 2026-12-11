@@ -8,7 +8,8 @@
 import type { VehicleInputType } from './vehicleInputType';
 
 export interface VehicleInput {
-  driverId: number;
+  /** Admins only; drivers always register vehicles to themselves */
+  driverId?: number;
   /** @minLength 1 */
   plate: string;
   type: VehicleInputType;

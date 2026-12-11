@@ -238,11 +238,11 @@ tr:hover td{background:rgba(255,255,255,0.02);}
   <div class="login-box">
     <div class="login-logo">📊</div>
     <div class="login-title">Yela<span>Pay+</span></div>
-    <div class="login-sub">Dashboard do Proprietário · Acesso restrito</div>
-    <input class="login-input" type="text" id="login-user" placeholder="Utilizador" value="admin">
-    <input class="login-input" type="password" id="login-pass" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
-    <button class="login-btn" onclick="doLogin()">Entrar no Dashboard</button>
-    <p class="login-hint">Demo: utilizador <strong>admin</strong> · password <strong>yelapay2026</strong></p>
+    <div class="login-sub">Dashboard do Proprietário · Acesso restrito a administradores</div>
+    <input class="login-input" type="tel" id="login-user" placeholder="Telefone (+244 9XX XXX XXX)" inputmode="tel" autocomplete="username">
+    <input class="login-input" type="password" id="login-pass" placeholder="PIN (6 dígitos)" minlength="6" inputmode="numeric" maxlength="6" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar no Dashboard</button>
+    <p class="login-hint" id="login-hint">Entra com a tua conta de administrador YelaPay+</p>
   </div>
 </div>
 
@@ -491,7 +491,7 @@ tr:hover td{background:rgba(255,255,255,0.02);}
       <div class="page" id="page-vehicles">
         <div class="cards-grid" style="grid-template-columns:repeat(3,1fr);">
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--green-bg)">🚗</div>Carros</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--green-bg)">🚗</div>Táxis</div>
             <div class="card-value" id="veh-cars" style="color:var(--green2)">0</div>
           </div>
           <div class="card">
@@ -639,10 +639,40 @@ tr:hover td{background:rgba(255,255,255,0.02);}
   </div><!-- /main -->
 </div><!-- /app -->
 
+<script src="demo-api.js"></script>
 <script>
 // ── CONFIGURAÇÃO ─────────────────────────────────────────────
-const API = 'https://yelapay-platform.onrender.com';
+// Mesmo modo que a app: ?demo=1 usa a API simulada, ?api=URL outro servidor.
+const DEFAULT_API = 'https://yelapay-platform.onrender.com';
+(function(){
+  const q=new URLSearchParams(location.search);
+  try{
+    if(q.get('demo')==='1')localStorage.setItem('yp_api','demo');
+    else if(q.get('demo')==='0')localStorage.removeItem('yp_api');
+    if(q.get('api'))localStorage.setItem('yp_api',q.get('api'));
+  }catch(e){}
+})();
+const API = (function(){try{return localStorage.getItem('yp_api');}catch(e){return null;}})() || window.YP_API_DEFAULT || DEFAULT_API;
+const DEMO = API === 'demo';
 const COMM_RATE = 0.015;
+
+// Token só na sessão do browser (fecha o separador → sai)
+let adminToken = null;
+try{ adminToken = sessionStorage.getItem('yp_admin_token'); }catch(e){}
+
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+async function api(path,{method='GET',body}={}){
+  const headers={'Content-Type':'application/json'};
+  if(adminToken) headers.Authorization='Bearer '+adminToken;
+  const init={method,headers};
+  if(body!==undefined) init.body=JSON.stringify(body);
+  const res = DEMO ? await window.YelaDemoApi.fetch('/api'+path,init) : await fetch(API+'/api'+path,init);
+  let data=null; try{data=await res.json();}catch(e){}
+  if(res.status===401 && adminToken && path!=='/auth/login'){ forceLogout('Sessão expirada. Entra novamente.'); }
+  return {ok:res.ok,status:res.status,data};
+}
+function normPhone(v){let d=String(v||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===9)d='244'+d;return '+'+d;}
 let currentPeriod = 'day';
 
 // Dados reais carregados da API
@@ -694,129 +724,91 @@ function genDemoTxns(count) {
 
 // ── CARREGAR DADOS DA API REAL ────────────────────────────────
 async function loadAPIData() {
-  showLoadingBanner('A carregar dados da API real...');
+  showLoadingBanner('A carregar dados...');
   try {
-    // Carregar tudo em paralelo
-    const [usersRes, vehiclesRes, routesRes, statsRes, txnsRes] = await Promise.allSettled([
-      fetch(`${API}/api/users`),
-      fetch(`${API}/api/vehicles`),
-      fetch(`${API}/api/routes`),
-      fetch(`${API}/api/stats`),
-      fetch(`${API}/api/transactions?limit=500`),
+    const [usersR, vehiclesR, routesR, statsR, txnsR] = await Promise.all([
+      api('/users'), api('/vehicles'), api('/routes'), api('/stats'), api('/transactions?limit=500'),
     ]);
-    // Log de diagnóstico
-    console.log('API responses:', {
-      users: usersRes.status + (usersRes.value?.ok ? ' OK' : ' FAIL'),
-      vehicles: vehiclesRes.status + (vehiclesRes.value?.ok ? ' OK' : ' FAIL'),
-      routes: routesRes.status + (routesRes.value?.ok ? ' OK' : ' FAIL'),
-      stats: statsRes.status + (statsRes.value?.ok ? ' OK' : ' FAIL'),
-      transactions: txnsRes.status + (txnsRes.value?.ok ? ' OK' : ' FAIL'),
+    if(!adminToken) return; // sessão expirou a meio
+
+    const failed = [usersR,vehiclesR,routesR,statsR,txnsR].filter(r=>!r.ok);
+    if(failed.length){
+      showErrorBanner('Erro ao carregar dados ('+failed.map(r=>r.status).join(', ')+'). '+(failed[0].data?.error||''));
+    }
+
+    // ── Motoristas (utilizadores driver + o seu veículo) ──
+    const vehicles = vehiclesR.ok ? vehiclesR.data : [];
+    const users = usersR.ok ? usersR.data : [];
+    drivers = users.filter(u=>u.role==='driver').map(u=>{
+      const v = vehicles.find(x=>x.driverId===u.id && x.status==='active') || vehicles.find(x=>x.driverId===u.id);
+      return {
+        id: u.id,
+        name: u.name || 'Motorista',
+        plate: v?.plate || '—',
+        type: (v?.type==='moto'||v?.type==='kupapata') ? 'moto' : 'car', // 'car' = táxi
+        vehicleType: v?.type || null,
+        status: u.status==='active' ? 'active' : 'inactive',
+        phone: u.phone || '—',
+        bank: '—',
+        fromApi: true,
+      };
     });
 
-    // ── Motoristas ───────────────────────────────────────────
-    if(usersRes.status==='fulfilled' && usersRes.value.ok){
-      const users = await usersRes.value.json();
-      drivers = users
-        .filter(u => u.role==='driver' || u.role==='motorista')
-        .map(u=>({
-          id: u.id,
-          name: u.name || u.full_name || 'Motorista',
-          plate: u.plate || u.vehicle_plate || u.vehiclePlate || '—',
-          type: u.vehicle_type || u.vehicleType || 'car',
-          status: u.status || 'active',
-          phone: u.phone || '—',
-          bank: u.bank_name || u.bankName || '—',
-        }));
-      if(drivers.length===0) drivers = demoDrivers;
-    } else {
-      drivers = demoDrivers;
-    }
+    // ── Rotas ──
+    apiRoutes = (routesR.ok ? routesR.data : []).map(r=>({
+      name: r.name || ((r.origin||'')+' → '+(r.destination||'')),
+      fare: r.fare, txns: 0, revenue: 0,
+    }));
 
-    // ── Rotas ────────────────────────────────────────────────
-    if(routesRes.status==='fulfilled' && routesRes.value.ok){
-      const rts = await routesRes.value.json();
-      apiRoutes = rts.map(r=>({
-        name: r.name || ((r.origin||'')+'→'+(r.destination||'')),
-        fare: r.fare || 300,
-        txns: 0, revenue: 0, // será calculado pelas transacções reais
-      }));
-      if(apiRoutes.length===0) apiRoutes = demoRoutes;
-    } else {
-      apiRoutes = demoRoutes;
-    }
+    apiStats = statsR.ok ? statsR.data : {};
 
-    // ── Stats ────────────────────────────────────────────────
-    if(statsRes.status==='fulfilled' && statsRes.value.ok){
-      apiStats = await statsRes.value.json();
-    }
+    // ── Transacções ──
+    const raw = txnsR.ok && Array.isArray(txnsR.data) ? txnsR.data : [];
+    allTxns = raw.map(t=>{
+      const driver = drivers.find(d=>d.id===t.driver_id) || {
+        id: t.driver_id||0, name: t.driver_name||'Motorista', plate: t.driver_plate||'—',
+        type:'car', status:'active', phone:'—', bank:'—',
+      };
+      const amount = t.amount||0;
+      const commission = t.commission ?? Math.ceil(amount*COMM_RATE);
+      return {
+        ref: t.reference || ('YP-'+t.id), driver, pax: t.pax||1, amount, commission,
+        net: amount-commission, channel: t.channel||'manual',
+        date: new Date(t.created_at), route: '—', status: t.status,
+      };
+    }).sort((a,b)=>b.date-a.date);
 
-    // ── Transacções REAIS ────────────────────────────────────
-    let txnsRaw = [];
-    let apiConnected = false;
-    if(txnsRes.status==='fulfilled' && txnsRes.value.ok){
-      txnsRaw = await txnsRes.value.json();
-      apiConnected = true;
-      // Normalizar formato da API
-      if(Array.isArray(txnsRaw) && txnsRaw.length > 0){
-        allTxns = txnsRaw.map(t=>{
-          // Encontrar o motorista correspondente
-          const driver = drivers.find(d=>d.id===t.driver_id||d.id===t.driverId)
-            || {
-              id: t.driver_id||t.driverId||0,
-              name: t.driver_name||t.driverName||'Motorista',
-              plate: t.driver_plate||t.driverPlate||'—',
-              type: 'car', status:'active', phone:'—', bank:'—'
-            };
-          const amount = t.amount||0;
-          const commission = t.commission||Math.ceil(amount*COMM_RATE);
-          return {
-            ref: t.reference||t.ref||('YP-'+t.id),
-            driver,
-            pax: t.pax||1,
-            amount,
-            commission,
-            net: amount-commission,
-            channel: t.channel||'qr',
-            date: new Date(t.created_at||t.createdAt||Date.now()),
-            route: t.route||'—',
-            status: t.status||'completed',
-          };
-        }).sort((a,b)=>b.date-a.date);
-
-        // Actualizar receita por rota com dados reais
-        allTxns.forEach(t=>{
-          const route = apiRoutes.find(r=>r.name===t.route);
-          if(route){ route.txns++; route.revenue+=t.amount; }
-        });
-        // Ordenar rotas por receita
-        apiRoutes.sort((a,b)=>b.revenue-a.revenue);
-
-        console.log(`✅ ${allTxns.length} transacções reais carregadas da API`);
-      } else {
-        // API respondeu mas sem dados — usar demo
-        console.log('API online mas sem transaccoes — a usar dados demo para visualizacao');
-        allTxns = genDemoTxns(150);
-      }
-    } else {
-      // Fallback demo
-      const status = txnsRes.value?.status || 'erro de rede';
-      console.warn('Transactions endpoint status:', status);
-      allTxns = genDemoTxns(150);
+    // Dados fictícios apenas em modo demo, para o dashboard não ficar vazio
+    if(DEMO && allTxns.length < 20){
+      allTxns = allTxns.concat(genDemoTxns(120)).sort((a,b)=>b.date-a.date);
+      if(apiRoutes.length===0) apiRoutes = demoRoutes.map(r=>({...r}));
+      demoDrivers.forEach(d=>{ if(!drivers.some(x=>x.plate===d.plate)) drivers.push({...d}); });
     }
 
     hideLoadingBanner();
-    showAPIBadge(apiConnected, txnsRaw.length);
+    showAPIBadge(txnsR.ok, raw.length);
     initDashboard();
-
   } catch(err) {
-    console.warn('API offline — a usar dados demo:', err.message);
-    drivers = demoDrivers;
-    apiRoutes = demoRoutes;
-    allTxns = genDemoTxns(150);
+    console.warn('API inacessível:', err);
     hideLoadingBanner();
-    showAPIBadge(false);
+    showErrorBanner('Sem ligação ao servidor. Verifica a internet e carrega em Actualizar.');
+    drivers = []; apiRoutes = []; allTxns = [];
     initDashboard();
   }
+}
+
+function showErrorBanner(msg){
+  let banner = document.getElementById('api-banner');
+  if(!banner){
+    banner = document.createElement('div');
+    banner.id = 'api-banner';
+    banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2000;padding:10px 20px;font-size:12px;font-weight:600;text-align:center;';
+    document.body.appendChild(banner);
+  }
+  banner.style.background = 'rgba(226,75,74,0.95)';
+  banner.style.color = '#fff';
+  banner.textContent = '⚠️ '+msg;
+  setTimeout(()=>banner.remove(), 6000);
 }
 
 // ── BANNER DE LOADING E STATUS ────────────────────────────────
@@ -868,24 +860,53 @@ function filterByPeriod(txns, period) {
   });
 }
 
-// ── AUTENTICAÇÃO ─────────────────────────────────────────────
-function doLogin(){
-  const user = document.getElementById('login-user').value;
-  const pass = document.getElementById('login-pass').value;
-  if(user==='admin' && pass==='yelapay2026'){
-    document.getElementById('login-screen').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-    loadAPIData(); // Carregar dados reais da API
-  } else {
-    alert('❌ Credenciais incorrectas.\nUtilizador: admin · Password: yelapay2026');
-  }
+// ── AUTENTICAÇÃO (conta admin na API) ───────────────────────
+async function doLogin(){
+  const phone = normPhone(document.getElementById('login-user').value);
+  const pin = document.getElementById('login-pass').value.trim();
+  if(!/^\+\d{11,15}$/.test(phone)){ alert('Introduz o teu número de telefone'); return; }
+  if(!/^\d{6}$/.test(pin)){ alert('O PIN tem de ter 6 dígitos'); return; }
+  const btn = document.getElementById('login-btn'); btn.disabled = true;
+  try{
+    let r;
+    try{ r = await api('/auth/login',{method:'POST',body:{phone,pin}}); }
+    catch(e){ alert('Sem ligação ao servidor.'); return; }
+    if(!r.ok){ alert('❌ '+(r.status===401?'Telefone ou PIN incorrecto.':(r.data?.error||'Erro ao entrar.'))); return; }
+    if(r.data.user.role!=='admin'){ alert('❌ Esta conta não tem acesso ao dashboard (só administradores).'); return; }
+    adminToken = r.data.token;
+    try{ sessionStorage.setItem('yp_admin_token', adminToken); }catch(e){}
+    document.getElementById('login-pass').value='';
+    enterApp();
+  } finally { btn.disabled = false; }
 }
 
-function doLogout(){
+function enterApp(){
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  loadAPIData();
+}
+
+function forceLogout(msg){
+  adminToken = null;
+  try{ sessionStorage.removeItem('yp_admin_token'); }catch(e){}
   document.getElementById('app').classList.add('hidden');
   document.getElementById('login-screen').classList.remove('hidden');
-  document.getElementById('login-pass').value='';
+  if(msg) alert(msg);
 }
+
+function doLogout(){ forceLogout(); }
+
+// Retomar sessão (mesmo separador) e mostrar contas de teste em modo demo
+window.addEventListener('DOMContentLoaded', ()=>{
+  if(DEMO){
+    const hint=document.getElementById('login-hint');
+    if(hint) hint.innerHTML='<strong>MODO DEMO</strong> · admin: +244 900 000 000 · PIN 000000';
+    document.getElementById('login-user').value='+244 900 000 000';
+  }
+  if(adminToken){
+    api('/auth/me').then(r=>{ if(r.ok && r.data.role==='admin') enterApp(); else forceLogout(); }).catch(()=>{});
+  }
+});
 
 // ── NAVEGAÇÃO ────────────────────────────────────────────────
 const pageTitles = {
@@ -1014,7 +1035,7 @@ function renderTopDrivers(txns){
   const tbody = document.getElementById('top-drivers-table');
   if(!tbody)return;
   if(sorted.length===0){tbody.innerHTML=`<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3);">Sem transacções no período seleccionado</td></tr>`;return;}
-  tbody.innerHTML = sorted.map(d=>`<tr><td class='td-main'>${d.driver.name}</td><td class='td-mono'>${d.driver.plate}</td><td>${d.pax}</td><td class='td-green'>+${d.amount.toLocaleString('pt-PT')} AKZ</td><td class='td-gold'>${d.commission.toLocaleString('pt-PT')} AKZ</td><td><span class='status s-active'><span class='status-dot'></span>Activo</span></td></tr>`).join('');
+  tbody.innerHTML = sorted.map(d=>`<tr><td class='td-main'>${esc(d.driver.name)}</td><td class='td-mono'>${esc(d.driver.plate)}</td><td>${d.pax}</td><td class='td-green'>+${d.amount.toLocaleString('pt-PT')} AKZ</td><td class='td-gold'>${d.commission.toLocaleString('pt-PT')} AKZ</td><td><span class='status s-active'><span class='status-dot'></span>Activo</span></td></tr>`).join('');
 }
 
 // ── RECEITAS ─────────────────────────────────────────────────
@@ -1030,8 +1051,8 @@ function renderRevenue(txns){
   if(!tbody)return;
   tbody.innerHTML=txns.slice(0,50).map(t=>`
     <tr>
-      <td class="td-mono" style="font-size:11px;">${t.ref}</td>
-      <td class="td-main">${t.driver.name}</td>
+      <td class="td-mono" style="font-size:11px;">${esc(t.ref)}</td>
+      <td class="td-main">${esc(t.driver.name)}</td>
       <td>${t.pax}</td>
       <td class="td-green">+${t.amount.toLocaleString('pt-PT')} AKZ</td>
       <td class="td-gold">${t.commission.toLocaleString('pt-PT')} AKZ</td>
@@ -1058,8 +1079,8 @@ function renderCommissions(txns){
   if(!tbody)return;
   tbody.innerHTML=sorted.map(d=>`
     <tr>
-      <td class="td-main">${d.driver.name}</td>
-      <td class="td-mono">${d.driver.plate}</td>
+      <td class="td-main">${esc(d.driver.name)}</td>
+      <td class="td-mono">${esc(d.driver.plate)}</td>
       <td>${d.txns}</td>
       <td class="td-green">${d.amount.toLocaleString('pt-PT')} AKZ</td>
       <td class="td-gold">${d.commission.toLocaleString('pt-PT')} AKZ</td>
@@ -1088,9 +1109,9 @@ function renderDrivers(txns){
     const stats=byDriver[d.id]||{pax:0,amount:0,last:null};
     const lastDate=stats.last?stats.last.toLocaleDateString('pt-PT'):'—';
     return`<tr>
-      <td class="td-main">${d.name}</td>
-      <td class="td-mono">${d.plate}</td>
-      <td>${d.type==='car'?'🚗 Carro':'🏍️ Moto'}</td>
+      <td class="td-main">${esc(d.name)}</td>
+      <td class="td-mono">${esc(d.plate)}</td>
+      <td>${d.type==='car'?'🚗 Táxi':'🏍️ Moto'}</td>
       <td>${stats.pax}</td>
       <td class="td-green">${stats.amount.toLocaleString('pt-PT')} AKZ</td>
       <td style="font-size:11px;color:var(--text3);">${lastDate}</td>
@@ -1116,9 +1137,9 @@ function renderVehicles(txns){
   tbody.innerHTML=drivers.map(d=>{
     const stats=byPlate[d.plate]||{amount:0,txns:0};
     return`<tr>
-      <td class="td-mono td-main">${d.plate}</td>
-      <td>${d.type==='car'?'🚗 Carro':'🏍️ Moto'}</td>
-      <td>${d.name}</td>
+      <td class="td-mono td-main">${esc(d.plate)}</td>
+      <td>${d.type==='car'?'🚗 Táxi':'🏍️ Moto'}</td>
+      <td>${esc(d.name)}</td>
       <td style="color:var(--text3);">—</td>
       <td>${stats.txns}</td>
       <td class="td-green">${stats.amount.toLocaleString('pt-PT')} AKZ</td>
@@ -1128,7 +1149,7 @@ function renderVehicles(txns){
 
 // ── ROTAS ────────────────────────────────────────────────────
 function renderRoutes(){
-  const routeData = apiRoutes.length>0 ? apiRoutes : demoRoutes;
+  const routeData = apiRoutes; // sem rotas fictícias fora do modo demo
   const max=routeData[0]?.revenue||1;
   const el=document.getElementById('routes-list');
   const routes = routeData;
@@ -1137,7 +1158,7 @@ function renderRoutes(){
     <div class="route-item">
       <div class="route-rank ${i<3?'top':''}">${i+1}</div>
       <div class="route-info">
-        <div class="route-name">${r.name}</div>
+        <div class="route-name">${esc(r.name)}</div>
         <div class="route-sub">${r.txns} viagens · ${r.fare} AKZ/passageiro</div>
       </div>
       <div class="route-bar-wrap">
@@ -1167,19 +1188,20 @@ function renderSettlements(txns){
   const period=now.toLocaleDateString('pt-PT',{month:'short',year:'numeric'});
   tbody.innerHTML=settlements.sort((a,b)=>b.net-a.net).map(d=>`
     <tr>
-      <td class="td-main">${d.driver.name}</td>
-      <td class="td-mono">${d.driver.plate}</td>
+      <td class="td-main">${esc(d.driver.name)}</td>
+      <td class="td-mono">${esc(d.driver.plate)}</td>
       <td style="font-size:11px;color:var(--text3);">${period}</td>
       <td class="td-green">${d.amount.toLocaleString('pt-PT')} AKZ</td>
       <td class="td-gold">${d.commission.toLocaleString('pt-PT')} AKZ</td>
       <td class="td-main" style="font-weight:700;">${d.net.toLocaleString('pt-PT')} AKZ</td>
-      <td style="color:var(--text3);font-size:12px;">${d.driver.bank||'—'}</td>
+      <td style="color:var(--text3);font-size:12px;">${esc(d.driver.bank||'—')}</td>
       <td><span class="status s-pending"><span class="status-dot"></span>Pendente</span></td>
-      <td><button class="pay-btn pay-btn-green" onclick='markPaid(this,"${d.driver.name}")'>Liquidar</button></td>
+      <td><button class="pay-btn pay-btn-green" onclick='markPaid(this,${Number(d.driver.id)||0})'>Liquidar</button></td>
     </tr>`).join('');
 }
 
-function markPaid(btn, name){
+function markPaid(btn, driverId){
+  const name=(drivers.find(d=>d.id===driverId)||{}).name||'motorista';
   if(!confirm(`Confirmar liquidação para ${name}?`))return;
   const row=btn.closest('tr');
   row.querySelector('.status').className='status s-paid';
@@ -1202,11 +1224,11 @@ function renderAlerts(){
   activeDrivers.forEach(d=>{
     const lastTxn = allTxns.find(t=>t.driver.id===d.id);
     if(!lastTxn){
-      alerts.push({type:'warning',icon:'😴',title:`${d.name} sem actividade`,sub:`Matrícula ${d.plate} · Nenhuma transacção registada ainda`,time:'—',action:'Ver motorista',actionClass:'aa-gold'});
+      alerts.push({type:'warning',icon:'😴',title:`${esc(d.name)} sem actividade`,sub:`Matrícula ${esc(d.plate)} · Nenhuma transacção registada ainda`,time:'—',action:'Ver motorista',actionClass:'aa-gold'});
     } else {
       const hoursAgo = (now-lastTxn.date)/3600000;
       if(hoursAgo>48){
-        alerts.push({type:'warning',icon:'⚠️',title:`${d.name} inactivo há ${Math.floor(hoursAgo/24)} dias`,sub:`Matrícula ${d.plate} · Último pagamento: ${lastTxn.date.toLocaleDateString('pt-PT')}`,time:lastTxn.date.toLocaleDateString('pt-PT'),action:'Contactar',actionClass:'aa-gold'});
+        alerts.push({type:'warning',icon:'⚠️',title:`${esc(d.name)} inactivo há ${Math.floor(hoursAgo/24)} dias`,sub:`Matrícula ${esc(d.plate)} · Último pagamento: ${lastTxn.date.toLocaleDateString('pt-PT')}`,time:lastTxn.date.toLocaleDateString('pt-PT'),action:'Contactar',actionClass:'aa-gold'});
       }
     }
   });
@@ -1224,7 +1246,7 @@ function renderAlerts(){
   }
 
   // API status
-  alerts.push({type:'info',icon:'✅',title:'Sistema operacional',sub:`API online · Base de dados Neon activa · ${allTxns.length} transacções carregadas`,time:'Agora',action:null});
+  alerts.push({type:'info',icon:'✅',title:'Sistema operacional',sub:`${DEMO?'Modo demo':'API ligada'} · ${allTxns.length} transacções carregadas`,time:'Agora',action:null});
 
   // Contar por tipo
   setText('alerts-critical',alerts.filter(a=>a.type==='critical').length);
@@ -1240,9 +1262,9 @@ function renderAlerts(){
     <div class="alert-card ${a.type}">
       <div class="alert-icon ${a.type}">${a.icon}</div>
       <div class="alert-info">
-        <div class="alert-title">${a.title}</div>
-        <div class="alert-sub">${a.sub}</div>
-        ${a.time?`<div class="alert-time">${a.time}</div>`:''}
+        <div class="alert-title">${esc(a.title)}</div>
+        <div class="alert-sub">${esc(a.sub)}</div>
+        ${a.time?`<div class="alert-time">${esc(a.time)}</div>`:''}
       </div>
       ${a.action?`<button class="alert-action ${a.actionClass}">${a.action}</button>`:''}
     </div>`).join('');
@@ -1298,10 +1320,10 @@ function renderMgmtTable(byDriver){
     const stats=byDriver[d.id]||{txns:0,amount:0};
     const isActive=d.status==='active';
     return`<tr>
-      <td class='td-main'>${d.name}</td>
-      <td class='td-mono'>${d.plate}</td>
+      <td class='td-main'>${esc(d.name)}</td>
+      <td class='td-mono'>${esc(d.plate)}</td>
       <td>${d.type==='car'?'🚗':'🏍️'}</td>
-      <td style='font-size:12px;color:var(--text3);'>${d.phone||'—'}</td>
+      <td style='font-size:12px;color:var(--text3);'>${esc(d.phone||'—')}</td>
       <td>${stats.txns}</td>
       <td class='td-green'>${stats.amount.toLocaleString('pt-PT')} AKZ</td>
       <td><span class='status ${isActive?'s-active':'s-inactive'}'><span class='status-dot'></span>${isActive?'Activo':'Inactivo'}</span></td>
@@ -1314,12 +1336,21 @@ function renderMgmtTable(byDriver){
     </tr>`;}).join('');
 }
 
-function quickToggle(id){
+// Suspender/activar na API: um utilizador suspenso perde o acesso de imediato.
+async function setDriverStatus(driver, newStatus){
+  if(!driver.fromApi){ showNotification('Motorista de demonstração — sem conta real'); return false; }
+  const r = await api('/users/'+driver.id,{method:'PATCH',body:{status:newStatus==='inactive'?'suspended':'active'}});
+  if(!r.ok){ alert('❌ Não foi possível alterar o estado: '+(r.data?.error||r.status)); return false; }
+  driver.status = newStatus;
+  return true;
+}
+
+async function quickToggle(id){
   const driver=drivers.find(d=>d.id===id);
   if(!driver)return;
   const newStatus=driver.status==='active'?'inactive':'active';
   if(!confirm(`${newStatus==='inactive'?'Suspender':'Activar'} ${driver.name}?`))return;
-  driver.status=newStatus;
+  if(!(await setDriverStatus(driver,newStatus)))return;
   renderManagement();
   showNotification(newStatus==='inactive'?`⊘ ${driver.name} suspenso`:`✓ ${driver.name} activado`);
 }
@@ -1333,7 +1364,7 @@ function openDriverModal(id){
   setText('dm-title',driver.name);
   setText('dm-name',driver.name);
   setText('dm-plate',driver.plate);
-  setText('dm-type',driver.type==='car'?'🚗 Carro':'🏍️ Moto');
+  setText('dm-type',driver.type==='car'?'🚗 Táxi':'🏍️ Moto');
   setText('dm-phone',driver.phone||'—');
   setText('dm-txns',txns.length+' transacções');
   setText('dm-revenue',revenue.toLocaleString('pt-PT')+' AKZ');
@@ -1347,21 +1378,27 @@ function closeDriverModal(){
   currentDriverDetail=null;
 }
 
-function toggleDriverStatus(action){
+async function toggleDriverStatus(action){
   if(!currentDriverDetail)return;
   const newStatus=action==='activate'?'active':'inactive';
   if(!confirm(`${action==='activate'?'Activar':'Suspender'} ${currentDriverDetail.name}?`))return;
-  currentDriverDetail.status=newStatus;
+  if(!(await setDriverStatus(currentDriverDetail,newStatus)))return;
   closeDriverModal();
   renderManagement();
   showNotification(action==='activate'?`✓ ${currentDriverDetail.name} activado`:`⊘ ${currentDriverDetail.name} suspenso`);
 }
 
-function resetDriverPIN(){
-  if(!currentDriverDetail)return;
-  if(!confirm(`Resetar PIN de ${currentDriverDetail.name}?
-O motorista receberá um novo PIN por SMS.`))return;
-  showNotification(`🔑 PIN de ${currentDriverDetail.name} resetado — SMS enviado`);
+// Define um PIN temporário na API e mostra-o ao admin para o comunicar ao motorista.
+// (Ainda não há envio de SMS — por isso não dizemos que foi enviado.)
+async function resetDriverPIN(){
+  const d=currentDriverDetail;
+  if(!d)return;
+  if(!d.fromApi){ showNotification('Motorista de demonstração — sem conta real'); return; }
+  if(!confirm(`Gerar um PIN temporário para ${esc(d.name)}?\nO PIN actual deixa de funcionar.`))return;
+  const pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6,'0');
+  const r = await api('/users/'+d.id,{method:'PATCH',body:{pin}});
+  if(!r.ok){ alert('❌ Não foi possível alterar o PIN: '+(r.data?.error||r.status)); return; }
+  alert(`🔑 Novo PIN de ${esc(d.name)}: ${pin}\n\nComunica-o ao motorista por um canal seguro e pede-lhe para o mudar em Perfil → Alterar PIN.`);
   closeDriverModal();
 }
 
@@ -1447,7 +1484,7 @@ function exportPDF(){
   <div class="header"><div><h1>YelaPay+ · Relatório Financeiro</h1><p>${period} · Gerado em ${new Date().toLocaleDateString('pt-PT')}</p></div><div style="text-align:right"><strong>Pascoal Frederico</strong><br>Proprietário · YelaPay+</div></div>
   <div class="summary"><div class="sum-card"><div class="sum-val">${gross.toLocaleString('pt-PT')} AKZ</div><div class="sum-lbl">Receita Bruta</div></div><div class="sum-card"><div class="sum-val">${comm.toLocaleString('pt-PT')} AKZ</div><div class="sum-lbl">Comissões YelaPay+</div></div><div class="sum-card"><div class="sum-val">${txns.length}</div><div class="sum-lbl">Transacções</div></div></div>
   <table><thead><tr><th>Referência</th><th>Motorista</th><th>Matrícula</th><th>Pax</th><th>Valor</th><th>Comissão</th><th>Canal</th><th>Data</th></tr></thead><tbody>
-  ${txns.slice(0,100).map(t=>`<tr><td>${t.ref}</td><td>${t.driver.name}</td><td>${t.driver.plate}</td><td>${t.pax}</td><td>${t.amount.toLocaleString('pt-PT')} AKZ</td><td>${t.commission.toLocaleString('pt-PT')} AKZ</td><td>${t.channel==='qr'?'QR':'Manual'}</td><td>${t.date.toLocaleDateString('pt-PT')}</td></tr>`).join('')}
+  ${txns.slice(0,100).map(t=>`<tr><td>${esc(t.ref)}</td><td>${esc(t.driver.name)}</td><td>${esc(t.driver.plate)}</td><td>${t.pax}</td><td>${t.amount.toLocaleString('pt-PT')} AKZ</td><td>${t.commission.toLocaleString('pt-PT')} AKZ</td><td>${t.channel==='qr'?'QR':'Manual'}</td><td>${t.date.toLocaleDateString('pt-PT')}</td></tr>`).join('')}
   </tbody><tfoot><tr><td colspan="4"><strong>TOTAL</strong></td><td><strong>${gross.toLocaleString('pt-PT')} AKZ</strong></td><td><strong>${comm.toLocaleString('pt-PT')} AKZ</strong></td><td colspan="2"></td></tr></tfoot></table>
   </body></html>`);
   w.document.close();
@@ -1556,4 +1593,3 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 </body>
 </html>
-Add owner dashboard

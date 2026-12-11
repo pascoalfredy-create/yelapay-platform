@@ -13,11 +13,11 @@ export interface JwtPayload {
 }
 
 export function signToken(payload: JwtPayload): string {
-  return jwt.sign(payload, SECRET!, { expiresIn: TOKEN_TTL });
+  return jwt.sign(payload, SECRET!, { expiresIn: TOKEN_TTL, algorithm: "HS256" });
 }
 
 export function verifyToken(token: string): JwtPayload {
-  return jwt.verify(token, SECRET!) as JwtPayload;
+  return jwt.verify(token, SECRET!, { algorithms: ["HS256"] }) as JwtPayload;
 }
 
 export async function hashPin(pin: string): Promise<string> {

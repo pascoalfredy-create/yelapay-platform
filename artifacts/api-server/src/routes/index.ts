@@ -8,11 +8,16 @@ import routesTransportRouter from "./routes-transport";
 import vehiclesRouter from "./vehicles";
 import tripsRouter from "./trips";
 import statsRouter from "./stats";
+import { requireAuth } from "../middleware/auth";
 
 const router: IRouter = Router();
 
+// ── Public ──
 router.use(healthRouter);
-router.use(authRouter);
+router.use(authRouter); // login / register / setup-pin are public; /auth/me and /auth/set-pin guard themselves
+
+// ── Everything below requires a valid token ──
+router.use(requireAuth);
 router.use(usersRouter);
 router.use(walletsRouter);
 router.use(transactionsRouter);

@@ -10,8 +10,8 @@ export interface SetPinInput {
   /** The current PIN (required to change) */
   currentPin: string;
   /**
-     * @minLength 4
-     * @maxLength 6
+     * Exactly 6 digits
+     * @pattern ^[0-9]{6}$
      */
   pin: string;
 }
