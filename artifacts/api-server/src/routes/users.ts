@@ -105,7 +105,7 @@ router.get("/users/:id", async (req, res): Promise<void> => {
 });
 
 /**
- * Admins may change name, status and PIN of anyone.
+ * Admins may change name and status. PIN recovery has its own workflow.
  * A user may only change their own name (PIN changes go through
  * POST /auth/set-pin, which requires the current PIN).
  */
@@ -132,8 +132,9 @@ router.patch("/users/:id", async (req, res): Promise<void> => {
   }
 
   const updateData: typeof parsed.data = { ...parsed.data };
-  if (updateData.pin) {
-    updateData.pin = await hashPin(updateData.pin);
+  if (updateData.pin !== undefined) {
+    res.status(403).json({ error: "Use the account recovery workflow or change the PIN while signed in." });
+    return;
   }
   if (Object.keys(updateData).length === 0) {
     res.status(400).json({ error: "Nothing to update" });

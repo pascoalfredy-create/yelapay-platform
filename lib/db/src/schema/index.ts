@@ -6,3 +6,4 @@ export * from "./routes";
 export * from "./vehicles";
 export * from "./trips";
 export * from "./trip-payments";
+export * from "./recovery";

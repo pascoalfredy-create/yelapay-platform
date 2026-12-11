@@ -416,6 +416,7 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
       <p class="f-hint">Os 6 dígitos do teu PIN</p>
     </div>
     <button class="btn-full" onclick="driverLogin()">Entrar</button>
+    <button class="btn-secondary" onclick="recoveryForm('complete')">Esqueci o PIN</button>
     <button class="btn-secondary" onclick="showDriverRegister()">Ainda não tenho conta — Registar</button>
   </div>
 </div>
@@ -488,6 +489,7 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
       <p class="f-hint">Os 6 dígitos do teu PIN</p>
     </div>
     <button class="btn-full" onclick="passengerLogin()">Entrar</button>
+    <button class="btn-secondary" onclick="recoveryForm('complete')">Esqueci o PIN</button>
     <button class="btn-secondary" onclick="showPassengerRegister()">Ainda não tenho conta — Registar</button>
   </div>
 </div>
@@ -634,6 +636,7 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
       <div class="prof-item" onclick="openPanel('panel-notif-driver')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--purple-bg)">🔔</div><div class="prof-txt"><strong>Notificações</strong><small id="notif-status">Activadas</small></div></div><span class="chev">›</span></div>
       <div class="prof-item" onclick="openPanel('panel-reports')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">📊</div><div class="prof-txt"><strong>Relatórios</strong><small>Histórico de receitas</small></div></div><span class="chev">›</span></div>
       <div class="prof-item" onclick="openPanel('panel-pin-driver')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">🔒</div><div class="prof-txt"><strong>Alterar PIN</strong><small>Segurança da conta</small></div></div><span class="chev">›</span></div>
+      <button class="btn-secondary" onclick="recoveryForm('issue')">Códigos de recuperação</button>
       <button class="btn-logout" onclick="doLogout('driver')">Terminar sessão</button>
     </div>
   </div>
@@ -764,6 +767,7 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
       <div class="prof-item" onclick="openPanel('panel-notif-passenger')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--purple-bg)">🔔</div><div class="prof-txt"><strong>Notificações</strong><small>Recibos automáticos</small></div></div><span class="chev">›</span></div>
       <div class="prof-item" onclick="pGoTab('history')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">📊</div><div class="prof-txt"><strong>Histórico completo</strong><small>Todas as viagens</small></div></div><span class="chev">›</span></div>
       <div class="prof-item" onclick="openPanel('panel-pin-passenger')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">🔒</div><div class="prof-txt"><strong>Alterar PIN</strong><small>Segurança</small></div></div><span class="chev">›</span></div>
+      <button class="btn-secondary" onclick="recoveryForm('issue')">Códigos de recuperação</button>
       <button class="btn-logout" onclick="doLogout('passenger')">Terminar sessão</button>
     </div>
   </div>
@@ -1072,6 +1076,54 @@ function showScreen(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
+
+function recoveryForm(mode){
+  if(DEMO){uiAlert('A recuperação de contas está disponível para contas reais.');return;}
+  const modal=document.createElement('dialog');
+  modal.style.cssText='width:min(92vw,440px);max-height:90vh;overflow:auto;margin:auto;border:0;border-radius:16px;padding:20px;color:inherit;background:var(--surface)';
+  const isIssue=mode==='issue',isHelp=mode==='help';
+  const numberField='<label class="f-lbl" for="recovery-phone">Número associado à conta</label><input class="f-inp" id="recovery-phone" name="phone" type="tel" autocomplete="off">';
+  modal.innerHTML='<form autocomplete="off"><h2 style="margin-bottom:12px">'+(isIssue?'Códigos de recuperação':isHelp?'Pedir ajuda':'Recuperar acesso')+'</h2>'+
+    (isIssue?'<p>Gerar novos códigos invalida os anteriores. Guarde-os num local seguro.</p><label class="f-lbl" for="recovery-pin">PIN actual</label><input class="f-inp" id="recovery-pin" name="pin" type="password" inputmode="numeric" maxlength="6" required>':
+      numberField+(!isHelp?'<p class="f-hint">Se a Administração confirmou a mudança de número, introduza o novo número.</p>':'')+(isHelp?'<label class="f-lbl" for="recovery-contact">Número de contacto</label><input class="f-inp" id="recovery-contact" name="contact" type="tel" required><label class="f-lbl" for="recovery-reason">Motivo</label><select class="f-inp" id="recovery-reason" name="reason"><option value="lost_code">Perdi o código</option><option value="lost_phone">Perdi o número antigo</option></select>':
+      '<label class="f-lbl" for="recovery-code">Código guardado ou entregue pela Administração</label><input class="f-inp" id="recovery-code" name="code" maxlength="32" required><label class="f-lbl" for="recovery-pin">Novo PIN</label><input class="f-inp" id="recovery-pin" name="pin" type="password" inputmode="numeric" maxlength="6" required><label class="f-lbl" for="recovery-confirm">Confirmar PIN</label><input class="f-inp" id="recovery-confirm" name="confirmation" type="password" inputmode="numeric" maxlength="6" required>'))+
+    '<p role="status" style="margin:12px 0"></p><button class="btn-full" type="submit">'+(isIssue?'Gerar códigos':isHelp?'Enviar pedido':'Actualizar PIN')+'</button>'+
+    (!isIssue&&!isHelp?'<button class="btn-secondary" type="button" data-help>Pedir ajuda à Administração</button>':'')+
+    '<button class="btn-secondary" type="button" data-close>Fechar</button></form>';
+  document.body.append(modal);
+  const form=modal.querySelector('form'),status=modal.querySelector('[role=status]');
+  modal.querySelector('[data-close]').onclick=()=>modal.close();
+  const help=modal.querySelector('[data-help]');
+  if(help)help.onclick=()=>{modal.close();recoveryForm('help');};
+  modal.addEventListener('close',()=>modal.remove(),{once:true});
+  const cleanPhone=value=>value?.trim()?normPhone(value):'';
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const {phone,pin,confirmation,contact,code,reason}=Object.fromEntries(new FormData(form));
+    if(!isIssue&&!isHelp&&(!phone||pin!==confirmation)){status.textContent='Confirme o número e introduza o mesmo PIN nos dois campos.';return;}
+    const btn=form.querySelector('[type=submit]');
+    btn.disabled=true;
+    status.textContent='A processar…';
+    try{
+      const path=isIssue?'codes':isHelp?'requests':'complete';
+      const body=isIssue?{pin}:isHelp?{phone:cleanPhone(phone),contact:cleanPhone(contact),reason}:{phone:cleanPhone(phone),pin,code:code.trim()};
+      const r=await api('/auth/recovery/'+path,{method:'POST',body});
+      if(!r.ok){status.textContent=r.status===429?'Demasiadas tentativas. Tente mais tarde.':r.data?.error||'Verifique os campos e tente novamente.';return;}
+      form.reset();
+      for(const field of form.querySelectorAll('input,select,label,button:not([data-close])'))field.hidden=true;
+      status.textContent=isIssue?'Guarde estes códigos agora. Cada código pode ser utilizado uma vez.':isHelp?'Pedido registado. Referência '+r.data.reference+'.':'PIN actualizado. Já pode entrar.';
+      if(isIssue){
+        const codes=document.createElement('pre');
+        codes.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;user-select:all';
+        codes.textContent=r.data.codes.join('\n');
+        status.after(codes);
+      }
+    }catch{status.textContent='Sem ligação. Tente novamente.';}
+    finally{btn.disabled=false;}
+  };
+  modal.showModal();
+}
+
 function goWelcome(){showScreen('screen-welcome');}
 function showDriverLogin(){showScreen('screen-driver-login');}
 function showDriverRegister(){showScreen('screen-driver-register');}

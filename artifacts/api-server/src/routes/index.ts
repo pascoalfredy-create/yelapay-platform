@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import recoveryRouter from "./recovery";
 import healthRouter from "./health";
 import authRouter from "./auth";
 import usersRouter from "./users";
@@ -14,6 +15,7 @@ const router: IRouter = Router();
 
 // ── Public ──
 router.use(healthRouter);
+router.use(recoveryRouter);
 router.use(authRouter); // login / register / setup-pin are public; /auth/me and /auth/set-pin guard themselves
 
 // ── Everything below requires a valid token ──

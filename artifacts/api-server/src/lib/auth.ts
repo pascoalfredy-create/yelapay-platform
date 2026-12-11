@@ -15,6 +15,7 @@ const TOKEN_TTL = "7d";
 export interface JwtPayload {
   userId: number;
   role: string;
+  sessionVersion?: number;
 }
 
 export function signToken(payload: JwtPayload): string {
