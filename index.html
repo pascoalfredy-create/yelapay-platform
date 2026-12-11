@@ -6,504 +6,347 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="YelaPay+">
-<meta name="theme-color" content="#0B1F3A">
+<meta name="theme-color" content="#1446C9">
 <title>YelaPay+</title>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.json">
 <style>
+/* Inter (SIL OFL 1.1, ver fonts/Inter-OFL.txt), servido localmente para funcionar sem rede */
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url('fonts/inter-var-latin.woff2') format('woff2');}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
-  --navy:#0D1B3E;--navy2:#142244;--navy3:#1A2D5A;
-  --green:#00B894;--green2:#00C9A7;--green-bg:rgba(0,201,167,0.12);
-  --gold:#F4C842;--gold-bg:rgba(244,200,66,0.12);
-  --red:#E24B4A;--red-bg:rgba(226,75,74,0.12);
-  --blue:#2563EB;--blue-bg:rgba(37,99,235,0.12);
-  --purple-bg:rgba(139,92,246,0.1);
-  --text:#FFFFFF;--text2:#9DB8D8;--text3:#4A6A8A;
-  --surface:rgba(255,255,255,0.05);--surface2:rgba(255,255,255,0.07);
-  --border:rgba(255,255,255,0.08);
-  --card-shadow:0 8px 32px rgba(0,0,0,0.4);
+  --primary:#1446C9;--primary-dark:#0E3497;--primary-bg:#E6EDFF;
+  --bg:#F3F6FB;--card:#FFFFFF;
+  --text:#0B1B3F;--text2:#56657F;--text3:#8C9AB1;
+  --border:#E2E8F2;
+  --ok:#127A55;--ok-bg:#E2F5EC;
+  --warn:#6B4E00;--warn-bg:#FFF1C7;
+  --danger:#C42B2B;--danger-bg:#FDECEC;
+  /* nomes antigos ainda usados em estilos inline e no JS */
+  --green:var(--ok);--green2:var(--ok);--green-bg:var(--ok-bg);
+  --gold:var(--warn);--gold-bg:var(--warn-bg);
+  --red:var(--danger);--red-bg:var(--danger-bg);
+  --blue:var(--primary);--blue-bg:var(--primary-bg);
+  --purple-bg:#EFEAFF;--navy:var(--primary);
+  --surface:#FFFFFF;--surface2:#EEF2F8;
+  --shadow:0 1px 2px rgba(11,27,63,0.04),0 4px 14px rgba(11,27,63,0.05);
+  --shadow-lg:0 12px 32px rgba(11,27,63,0.12);
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
 }
-html,body{height:100%;overflow:hidden;background:var(--navy);}
-body{font-family:'DM Sans',sans-serif;color:var(--text);font-size:14px;line-height:1.5;position:fixed;width:100%;height:100%;}
-.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden;}
+html,body{height:100%;overflow:hidden;background:var(--bg);}
+body{font-family:var(--font);color:var(--text);font-size:14px;line-height:1.5;position:fixed;width:100%;height:100%;font-feature-settings:'tnum' 1,'cv11' 1;}
+button,input,select{font-family:inherit;}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden;background:var(--bg);}
 .screen.active{display:flex;}
 
+/* ── LOGO ── */
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-mark{width:36px;height:36px;border-radius:10px;background:#fff;color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;letter-spacing:-0.02em;flex-shrink:0;}
+.brand-name{font-weight:700;font-size:17px;color:#fff;letter-spacing:-0.01em;}
+
 /* ── WELCOME ── */
-#screen-welcome{background:linear-gradient(160deg,#0A1530 0%,#0D1B3E 60%,#091428 100%);justify-content:center;align-items:center;padding:40px 28px;gap:0;}
-.wl-logo{text-align:center;margin-bottom:48px;}
-.logo-mark{width:72px;height:72px;border-radius:24px;background:linear-gradient(135deg,#07101E,#0D1B3E);border:1.5px solid rgba(0,201,167,0.35);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 20px 60px rgba(0,0,0,0.5),0 0 0 4px rgba(0,201,167,0.08);}
-.logo-mark svg{width:36px;height:36px;}
-.wl-logo h1{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;color:var(--text);letter-spacing:-0.02em;}
-.wl-logo h1 span{color:var(--green2);}
-.wl-logo p{font-size:13px;color:var(--text2);margin-top:6px;font-weight:300;}
-.role-cards{display:flex;flex-direction:column;gap:12px;width:100%;max-width:340px;}
-.role-card{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:18px;padding:20px;display:flex;align-items:center;gap:16px;cursor:pointer;transition:all 0.2s;backdrop-filter:blur(20px);}
-.role-card:active{transform:scale(0.97);}
-.role-card.driver{border-color:rgba(39,196,154,0.25);}
-.role-card.passenger{border-color:rgba(201,168,76,0.25);}
-.role-icon{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
-.role-icon.driver{background:var(--green-bg);}
-.role-icon.passenger{background:var(--gold-bg);}
+#screen-welcome{background:var(--primary);justify-content:center;align-items:center;padding:40px 24px;}
+.wl-logo{text-align:center;margin-bottom:40px;color:#fff;}
+.logo-mark{width:72px;height:72px;border-radius:20px;background:#fff;color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-weight:800;font-size:28px;letter-spacing:-0.03em;box-shadow:0 16px 40px rgba(5,20,70,0.3);}
+.wl-logo h1{font-size:30px;font-weight:800;letter-spacing:-0.02em;}
+.wl-logo p{font-size:14px;color:rgba(255,255,255,0.8);margin-top:6px;}
+.role-cards{display:flex;flex-direction:column;gap:12px;width:100%;max-width:360px;}
+.role-card{background:#fff;border-radius:18px;padding:18px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:transform 0.15s;box-shadow:var(--shadow-lg);}
+.role-card:active{transform:scale(0.98);}
+.role-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--primary-bg);color:var(--primary);}
+.role-icon svg{width:24px;height:24px;}
 .role-info{flex:1;}
-.role-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:3px;}
-.role-desc{font-size:12px;color:var(--text2);line-height:1.4;}
-.role-arrow{color:var(--text3);font-size:20px;}
+.role-title{font-size:16px;font-weight:700;margin-bottom:2px;}
+.role-desc{font-size:12.5px;color:var(--text2);line-height:1.4;}
+.role-arrow{color:var(--text3);font-size:22px;}
 
 /* ── FORMS ── */
-.form-screen{background:linear-gradient(160deg,#0A1530,#091428);justify-content:flex-start;padding:calc(var(--safe-top)+16px) 0 0;}
-.form-hdr{padding:8px 20px 20px;display:flex;align-items:center;gap:12px;}
-.back-btn{width:36px;height:36px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--text2);flex-shrink:0;}
-.form-hdr-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;}
+.form-screen{background:var(--bg);justify-content:flex-start;padding:calc(var(--safe-top) + 14px) 0 0;}
+.form-hdr{padding:6px 20px 18px;display:flex;align-items:center;gap:12px;}
+.back-btn,.panel-back{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--text);flex-shrink:0;}
+.form-hdr-title{font-size:18px;font-weight:700;letter-spacing:-0.01em;}
 .form-body{flex:1;overflow-y:auto;padding:0 20px 40px;-webkit-overflow-scrolling:touch;}
 .form-body::-webkit-scrollbar{display:none;}
-.f-group{margin-bottom:16px;}
-.f-lbl{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text2);margin-bottom:8px;display:block;}
-.f-inp{width:100%;background:rgba(255,255,255,0.07);border:1px solid var(--border);border-radius:13px;padding:15px 16px;font-size:16px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.2s;}
-.f-inp:focus{border-color:var(--green2);}
+.f-group{margin-bottom:18px;}
+.f-lbl{font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px;display:block;}
+.f-inp{width:100%;background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-size:16px;color:var(--text);outline:none;transition:border-color 0.15s,box-shadow 0.15s;}
+.f-inp:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(20,70,201,0.12);}
 .f-inp::placeholder{color:var(--text3);}
-.f-inp.upper{text-transform:uppercase;letter-spacing:0.05em;}
+.f-inp.upper{text-transform:uppercase;letter-spacing:0.04em;}
 .type-row{display:flex;gap:10px;}
-.type-btn{flex:1;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:13px;color:var(--text2);font-family:'Syne',sans-serif;font-size:14px;font-weight:600;cursor:pointer;text-align:center;transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:4px;}
-.type-btn span{font-size:22px;}
-.type-btn.active{background:var(--green-bg);border-color:rgba(39,196,154,0.4);color:var(--green2);}
-.pin-row{display:flex;gap:10px;justify-content:center;}
-.pin-inp{width:44px;height:52px;background:rgba(255,255,255,0.07);border:1px solid var(--border);border-radius:13px;text-align:center;font-size:24px;font-weight:700;color:var(--text);font-family:'Syne',sans-serif;outline:none;transition:border-color 0.2s;}
-.pin-inp:focus{border-color:var(--green2);}
-.f-hint{font-size:11px;color:var(--text3);margin-top:6px;line-height:1.5;}
-.btn-full{width:100%;padding:17px;background:linear-gradient(135deg,#00C9A7,#009B7D);border:none;border-radius:13px;color:#fff;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(26,127,90,0.3);transition:transform 0.15s;margin-top:8px;}
-.btn-full:active{transform:scale(0.97);}
-.btn-secondary{width:100%;padding:13px;background:none;border:1px solid var(--border);border-radius:13px;color:var(--text2);font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;margin-top:10px;}
-.divider{display:flex;align-items:center;gap:12px;margin:16px 0;}
-.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
-.divider span{font-size:11px;color:var(--text3);}
-.ussd-box{background:var(--gold-bg);border:1px solid rgba(201,168,76,0.25);border-radius:13px;padding:14px 16px;margin-top:16px;}
-.ussd-title{font-size:12px;font-weight:600;color:var(--gold);margin-bottom:4px;}
-.ussd-code{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--gold);letter-spacing:0.05em;}
-.ussd-sub{font-size:11px;color:var(--text2);margin-top:3px;}
+.type-btn{flex:1;padding:14px 10px;background:#fff;border:1.5px solid var(--border);border-radius:14px;color:var(--text2);font-size:14px;font-weight:600;cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;transition:all 0.15s;}
+.type-btn svg{width:26px;height:26px;}
+.type-btn.active{background:var(--primary-bg);border-color:var(--primary);color:var(--primary);}
+.pin-row{display:flex;gap:8px;justify-content:center;}
+.pin-inp{width:46px;height:54px;background:#fff;border:1.5px solid var(--border);border-radius:12px;text-align:center;font-size:22px;font-weight:700;color:var(--text);outline:none;transition:border-color 0.15s;}
+.pin-inp:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(20,70,201,0.12);}
+.pin-inp.filled{border-color:var(--primary);}
+.pin-row.pin-error .pin-inp{border-color:var(--danger);}
+.f-hint{font-size:12px;color:var(--text2);margin-top:8px;line-height:1.5;}
+.pin-row + .f-hint{text-align:center;}
+.btn-full,.btn-confirm,.btn-scan,.btn-modal-confirm{width:100%;min-height:52px;padding:15px;background:var(--primary);border:none;border-radius:14px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;transition:transform 0.12s,background 0.15s;margin-top:8px;}
+.btn-full:active,.btn-confirm:active,.btn-scan:active{transform:scale(0.98);background:var(--primary-dark);}
+.btn-secondary{width:100%;min-height:48px;padding:13px;background:#fff;border:1px solid var(--border);border-radius:14px;color:var(--primary);font-size:14px;font-weight:600;cursor:pointer;margin-top:10px;}
+.btn-cancel,.btn-modal-cancel{width:100%;padding:13px;background:none;border:none;color:var(--text2);font-size:14px;font-weight:500;cursor:pointer;margin-top:6px;}
 
-/* ── DRIVER APP ── */
-#screen-driver{background:#07101A;}
-.app-hdr{background:linear-gradient(180deg,#0A1530,#0D1B3E);padding:calc(var(--safe-top)+16px) 20px 18px;flex-shrink:0;}
-.hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
-.greet small{display:block;font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:2px;}
-.greet strong{font-family:'Syne',sans-serif;font-size:19px;font-weight:700;}
-.av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#00C9A7,#007A63);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:#fff;}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:11px;font-weight:600;background:var(--green-bg);color:var(--green2);border:1px solid rgba(39,196,154,0.2);}
-.dot{width:6px;height:6px;border-radius:50%;background:var(--green2);animation:pulse 2s infinite;}
+/* ── CABEÇALHO AZUL (passageiro e motorista) ── */
+.hero{background:var(--primary);color:#fff;padding:calc(var(--safe-top) + 18px) 20px 72px;flex-shrink:0;}
+.hero-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,0.35);background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.icon-btn svg{width:20px;height:20px;}
+.hero-lbl{font-size:13px;color:rgba(255,255,255,0.8);margin-bottom:4px;}
+.hero-amt{font-size:40px;font-weight:800;letter-spacing:-0.03em;line-height:1.1;}
+.hero-amt small{font-size:16px;font-weight:600;margin-left:4px;color:rgba(255,255,255,0.85);letter-spacing:0;}
+.hero-sub{font-size:12.5px;color:rgba(255,255,255,0.8);margin-top:4px;}
+.hero-actions{display:flex;gap:10px;margin-top:20px;}
+.hero-btn{flex:1;min-height:46px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,0.5);background:transparent;color:#fff;}
+.hero-btn.solid{background:#fff;color:var(--primary);border-color:#fff;}
+.hero-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(255,255,255,0.16);color:#fff;}
+.dot{width:7px;height:7px;border-radius:50%;background:#6EE7B7;animation:pulse 2s infinite;}
 @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
-.plate-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;background:rgba(255,255,255,0.08);color:var(--text);letter-spacing:0.08em;border:1px solid rgba(255,255,255,0.12);}
-.scrl{flex:1;overflow-y:auto;padding:14px 16px 100px;-webkit-overflow-scrolling:touch;}
-.scrl::-webkit-scrollbar{display:none;}
-.install-banner{background:linear-gradient(135deg,rgba(201,168,76,0.1),rgba(201,168,76,0.05));border:1px solid rgba(201,168,76,0.25);border-radius:14px;padding:13px 14px;display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.plate-badge{display:inline-flex;align-items:center;padding:5px 12px;border-radius:8px;font-size:13px;font-weight:700;background:#fff;color:var(--text);letter-spacing:0.06em;}
+
+/* conteúdo que sobe por cima do azul */
+.lift{margin-top:-52px;}
+.scrl,.pass-content{flex:1;overflow-y:auto;padding:0 16px calc(var(--safe-bottom) + 100px);-webkit-overflow-scrolling:touch;}
+.scrl::-webkit-scrollbar,.pass-content::-webkit-scrollbar{display:none;}
+.card{background:#fff;border-radius:20px;padding:18px;box-shadow:var(--shadow-lg);}
+.card-hdr{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;}
+.card-title{font-size:17px;font-weight:700;letter-spacing:-0.01em;}
+.card-aside{font-size:12.5px;color:var(--text2);}
+
+/* ── PAGAR VIAGEM ── */
+.pay-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.pay-tile{min-height:84px;border-radius:14px;border:none;background:var(--primary-bg);color:var(--primary);font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform 0.12s;}
+.pay-tile svg{width:24px;height:24px;}
+.pay-tile.main{background:var(--primary);color:#fff;}
+.pay-tile:active{transform:scale(0.97);}
+.note{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:12.5px;color:var(--text2);line-height:1.5;}
+.note svg{width:18px;height:18px;flex-shrink:0;margin-top:1px;color:var(--text2);}
+.ok-banner{background:var(--ok-bg);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.ok-banner strong{display:block;font-size:13px;color:var(--ok);}
+.ok-banner small{font-size:12px;color:var(--text2);}
+.amount-box{background:var(--primary-bg);border-radius:14px;padding:14px 16px;margin-top:4px;display:flex;justify-content:space-between;align-items:center;}
+.amount-box .lbl{font-size:12px;color:var(--text2);margin-bottom:2px;}
+.amount-box .val{font-size:28px;font-weight:800;color:var(--primary);letter-spacing:-0.02em;}
+.amount-box .sub{font-size:12px;color:var(--text2);margin-top:2px;}
+.fixed-tag{background:#fff;border-radius:10px;padding:6px 10px;text-align:center;font-size:11px;color:var(--text2);line-height:1.3;}
+.fixed-tag strong{display:block;color:var(--primary);font-size:12px;}
+
+/* ── LISTAS ── */
+.sec-hdr{display:flex;align-items:baseline;justify-content:space-between;margin:24px 2px 12px;}
+.sec-hdr h2{font-size:17px;font-weight:700;letter-spacing:-0.01em;}
+.sec-hdr a,.link-btn{font-size:14px;font-weight:600;color:var(--primary);background:none;border:none;cursor:pointer;text-decoration:none;}
+.sec-title{font-size:13px;font-weight:600;color:var(--text2);margin:22px 2px 10px;}
+.txn-box{display:flex;flex-direction:column;gap:10px;}
+.txn,.pass-txn,.report-card{display:flex;align-items:center;gap:12px;padding:14px;background:#fff;border-radius:16px;box-shadow:var(--shadow);}
+.txn-ic,.pass-txn-ic,.report-ic{width:46px;height:40px;border-radius:10px;background:var(--primary-bg);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:0.02em;flex-shrink:0;}
+.tag-moto{background:var(--warn-bg);color:var(--warn);}
+.tag-pend{background:var(--warn-bg);color:var(--warn);}
+.tag-in{background:var(--ok-bg);color:var(--ok);}
+.txn-info,.pass-txn-info,.report-info{flex:1;min-width:0;}
+.txn-name,.pass-txn-name,.report-name{font-size:14.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.txn-time,.pass-txn-sub,.report-sub{font-size:12.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.txn-amt,.report-amt{font-size:15px;font-weight:700;color:var(--ok);flex-shrink:0;}
+.pass-txn-amt{font-size:15px;font-weight:700;color:var(--text);flex-shrink:0;}
+.txn-pending{opacity:0.85;}
+.empty{padding:24px 16px;text-align:center;color:var(--text2);font-size:13.5px;line-height:1.7;background:#fff;border-radius:16px;box-shadow:var(--shadow);}
+.empty strong{color:var(--primary);}
+
+/* ── MOTORISTA ── */
+.today{background:#fff;border-radius:20px;padding:16px;box-shadow:var(--shadow-lg);}
+.stat-row{display:flex;gap:8px;}
+.stat{flex:1;background:var(--bg);border-radius:12px;padding:12px;}
+.stat-val{font-size:16px;font-weight:700;color:var(--text);}
+.stat-lbl{font-size:11.5px;color:var(--text2);margin-top:1px;}
+.install-banner{background:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-top:12px;box-shadow:var(--shadow);}
 .ib-icon{font-size:22px;flex-shrink:0;}
-.ib-text strong{display:block;font-size:12px;color:var(--gold);margin-bottom:2px;}
-.ib-text small{font-size:11px;color:var(--text2);line-height:1.4;}
-.ib-close{color:var(--text3);font-size:22px;cursor:pointer;flex-shrink:0;}
-.today{background:linear-gradient(135deg,#00C9A7,#006D4E);border-radius:18px;padding:18px 20px;margin-bottom:14px;position:relative;overflow:hidden;}
-.today::after{content:'';position:absolute;right:-24px;top:-24px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,0.07);}
-.today-lbl{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:3px;}
-.today-amt{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:#fff;letter-spacing:-0.03em;line-height:1;}
-.today-sub{font-size:11px;color:rgba(255,255,255,0.55);margin:3px 0 14px;}
-.stat-row{display:flex;gap:10px;}
-.stat{flex:1;background:rgba(255,255,255,0.12);border-radius:11px;padding:10px 12px;}
-.stat-val{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:#fff;}
-.stat-lbl{font-size:10px;color:rgba(255,255,255,0.55);margin-top:1px;}
-.sec-title{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text2);margin:18px 0 10px;}
-.txn-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:0 14px;}
-.txn{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
-.txn:last-child{border-bottom:none;}
-.txn-ic{width:38px;height:38px;border-radius:12px;background:var(--green-bg);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
-.txn-info{flex:1;min-width:0;}
-.txn-name{font-size:13px;font-weight:500;color:var(--text);}
-.txn-time{font-size:11px;color:var(--text2);}
-.txn-amt{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--green2);flex-shrink:0;}
-.empty{padding:24px 14px;text-align:center;color:var(--text2);font-size:13px;line-height:1.7;}
+.ib-text{flex:1;}
+.ib-text strong{display:block;font-size:13px;color:var(--text);margin-bottom:2px;}
+.ib-text small{font-size:12px;color:var(--text2);line-height:1.4;}
+.ib-close{color:var(--text3);font-size:24px;cursor:pointer;flex-shrink:0;padding:0 4px;}
 
-/* QR TAB */
-.qr-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:center;padding:16px 16px 100px;}
-.qr-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;text-align:center;width:100%;max-width:320px;margin-bottom:12px;}
-.qr-card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:4px;}
-.qr-card-sub{font-size:11px;color:var(--text2);margin-bottom:14px;}
-.qr-box{background:#fff;border-radius:14px;padding:14px;display:inline-block;margin-bottom:12px;}
-.qr-ref{font-size:12px;color:var(--text2);letter-spacing:0.08em;font-family:'Syne',sans-serif;font-weight:700;}
-.qr-info{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;width:100%;max-width:320px;margin-bottom:12px;}
-.qr-info-title{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text2);margin-bottom:10px;}
-.qr-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
-.qr-row:last-child{border-bottom:none;}
-.qr-row span:first-child{color:var(--text2);}
-.qr-row span:last-child{color:var(--text);font-weight:500;}
+/* QR (motorista) */
+.qr-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:center;padding:0 16px calc(var(--safe-bottom) + 100px);}
+.qr-card{background:#fff;border-radius:20px;padding:20px;text-align:center;width:100%;max-width:340px;margin-bottom:12px;box-shadow:var(--shadow-lg);}
+.qr-card-title{font-size:16px;font-weight:700;margin-bottom:2px;}
+.qr-card-sub{font-size:12.5px;color:var(--text2);margin-bottom:14px;}
+.qr-box{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px;display:inline-block;margin-bottom:10px;}
+.qr-ref{font-size:12px;color:var(--text2);letter-spacing:0.06em;font-weight:600;}
+.qr-info{background:#fff;border-radius:16px;padding:14px 16px;width:100%;max-width:340px;margin-bottom:12px;box-shadow:var(--shadow);}
+.qr-info-title{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:6px;}
+.qr-row,.conf-row,.sd-row,.pmi-row,.info-row,.pay-summary-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px;}
+.qr-row:last-child,.conf-row:last-child,.sd-row:last-child,.pmi-row:last-child,.info-row:last-child{border-bottom:none;}
+.qr-row span:first-child,.conf-row span:first-child,.sd-row span:first-child,.pmi-row span:first-child,.info-row span:first-child,.pay-summary-row span:first-child{color:var(--text2);}
+.qr-row span:last-child,.sd-row span:last-child,.pmi-row span:last-child,.info-row span:last-child{color:var(--text);font-weight:600;text-align:right;}
+.charge-box{background:var(--primary-bg);border-radius:16px;padding:14px 16px;margin-bottom:12px;text-align:center;}
+.charge-box .lbl{font-size:12px;font-weight:600;color:var(--primary);margin-bottom:2px;}
+.charge-box .val{font-size:30px;font-weight:800;color:var(--text);letter-spacing:-0.02em;}
+.charge-box .sub{font-size:12.5px;color:var(--text2);}
+.wait-box{background:var(--warn-bg);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px;color:var(--warn);text-align:center;font-weight:500;}
+.done-box{background:var(--ok-bg);border-radius:16px;padding:20px;text-align:center;margin-bottom:12px;}
+.done-box .ic{width:48px;height:48px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:24px;font-weight:700;}
+.done-box strong{display:block;font-size:15px;color:var(--text);}
+.done-box .val{font-size:28px;font-weight:800;color:var(--ok);}
 
-/* PAYMENT MODAL */
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:500;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);}
+/* COBRANÇA (folha inferior do motorista) */
+.modal-overlay{position:fixed;inset:0;background:rgba(11,27,63,0.45);z-index:500;display:none;align-items:flex-end;justify-content:center;}
 .modal-overlay.show{display:flex;}
-.modal{background:#0D1A28;border:1px solid var(--border);border-radius:24px 24px 0 0;padding:20px 20px calc(var(--safe-bottom)+24px);width:100%;max-width:480px;}
-.modal-handle{width:40px;height:4px;background:var(--text3);border-radius:2px;margin:0 auto 20px;}
-.modal-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:4px;}
-.modal-sub{font-size:12px;color:var(--text2);margin-bottom:20px;}
-.pax-section{margin-bottom:18px;}
-.pax-label{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text2);margin-bottom:10px;display:block;}
+.modal{background:#fff;border-radius:24px 24px 0 0;padding:12px 20px calc(var(--safe-bottom) + 22px);width:100%;max-width:480px;max-height:92vh;overflow-y:auto;}
+.modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px;}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:2px;}
+.modal-sub{font-size:13px;color:var(--text2);margin-bottom:18px;}
+.pax-section,.val-section{margin-bottom:18px;}
+.pax-label{font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;display:block;}
 .pax-row{display:flex;gap:8px;}
-.pax-btn{flex:1;padding:12px 4px;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:var(--text2);font-family:'Syne',sans-serif;font-size:16px;font-weight:700;cursor:pointer;text-align:center;transition:all 0.15s;}
-.pax-btn.active{background:var(--green-bg);border-color:rgba(39,196,154,0.4);color:var(--green2);}
-.val-section{margin-bottom:18px;}
-.val-presets{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
-.val-preset{padding:8px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;transition:all 0.15s;}
-.val-preset.active{background:var(--green-bg);border-color:rgba(39,196,154,0.4);color:var(--green2);}
-.val-custom{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;}
-.val-custom input{flex:1;background:none;border:none;outline:none;font-size:18px;font-family:'Syne',sans-serif;font-weight:700;color:var(--text);width:100%;}
-.val-custom input::placeholder{color:var(--text3);}
+.pax-btn{flex:1;min-height:48px;background:#fff;border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-size:16px;font-weight:700;cursor:pointer;}
+.val-presets{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.val-preset{min-height:40px;padding:8px 14px;background:#fff;border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;font-weight:600;cursor:pointer;}
+.pax-btn.active,.val-preset.active{background:var(--primary-bg);border-color:var(--primary);color:var(--primary);}
+.val-custom{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:12px 16px;}
+.val-custom:focus-within{border-color:var(--primary);}
+.val-custom input{flex:1;background:none;border:none;outline:none;font-size:18px;font-weight:700;color:var(--text);width:100%;}
+.val-custom input::placeholder{color:var(--text3);font-weight:500;}
 .val-custom span{font-size:13px;color:var(--text2);flex-shrink:0;}
-.pay-summary{background:var(--green-bg);border:1px solid rgba(39,196,154,0.2);border-radius:14px;padding:14px 16px;margin-bottom:16px;}
-.pay-summary-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;}
-.pay-summary-row span:first-child{color:var(--text2);}
-.pay-summary-row.total{margin-top:8px;padding-top:10px;border-top:1px solid rgba(39,196,154,0.2);}
-.pay-summary-row.total span:last-child{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--green2);}
+.pay-summary{background:var(--bg);border-radius:14px;padding:6px 16px;margin-bottom:14px;}
+.pay-summary-row{border-bottom:none;padding:6px 0;}
+.pay-summary-row.total{margin-top:4px;padding-top:10px;border-top:1px solid var(--border);}
 .pay-summary-row.total span:first-child{color:var(--text);font-weight:600;}
-.btn-confirm{width:100%;padding:17px;background:linear-gradient(135deg,#00C9A7,#009B7D);border:none;border-radius:14px;color:#fff;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(26,127,90,0.3);}
-.btn-cancel{width:100%;padding:13px;background:none;border:none;color:var(--text2);font-size:13px;cursor:pointer;margin-top:8px;}
+.pay-summary-row.total span:last-child{font-size:20px;font-weight:800;color:var(--primary);}
 
-/* PROFILE DRIVER */
-.prof-hdr{background:var(--navy);padding:calc(var(--safe-top)+20px) 20px 24px;text-align:center;flex-shrink:0;}
-.prof-av-big{width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,#00C9A7,#007A63);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:26px;color:#fff;margin:0 auto 12px;}
-.prof-plate{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:0.06em;}
-.prof-name{font-size:14px;color:var(--text2);margin-top:4px;}
-.prof-role-pill{display:inline-block;margin-top:10px;padding:5px 16px;border-radius:20px;font-size:11px;font-weight:600;background:var(--green-bg);color:var(--green2);border:1px solid rgba(39,196,154,0.2);}
-.prof-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;}
-.prof-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--surface);border-radius:14px;margin-bottom:10px;border:1px solid var(--border);}
-.prof-l{display:flex;align-items:center;gap:12px;}
-.prof-ic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;}
-.prof-txt strong{display:block;font-size:13px;color:var(--text);}
-.prof-txt small{font-size:11px;color:var(--text2);}
-.chev{color:var(--text3);font-size:18px;}
-.btn-logout{width:100%;margin-top:6px;margin-bottom:32px;padding:15px;background:var(--red-bg);border:1px solid rgba(226,75,74,0.2);border-radius:13px;color:var(--red);font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+/* CONFIRMAR (passageiro) */
+.confirm-card{margin-bottom:12px;}
+.confirm-driver{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.confirm-driver-av{width:48px;height:48px;border-radius:50%;background:var(--primary-bg);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:var(--primary);flex-shrink:0;}
+.confirm-driver-info strong{display:block;font-size:15px;font-weight:700;}
+.confirm-driver-info small{font-size:12.5px;color:var(--text2);display:block;}
+.confirm-plate{display:inline-block;padding:2px 8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:12px;font-weight:700;letter-spacing:0.05em;margin:3px 0 2px;}
 
-/* ── PASSENGER APP ── */
-#screen-passenger{background:#07101A;}
-.pass-hdr{background:linear-gradient(180deg,#1A1A0B,#0F0F06);padding:calc(var(--safe-top)+16px) 20px 18px;flex-shrink:0;border-bottom:1px solid rgba(201,168,76,0.1);}
-.pass-hdr .hdr-top{margin-bottom:14px;}
-.pass-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#00C9A7,#007A63);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:#fff;}
-.pass-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:11px;font-weight:600;background:var(--gold-bg);color:var(--gold);border:1px solid rgba(201,168,76,0.2);}
+/* ── PERFIL ── */
+.prof-hdr,.pass-prof-hdr{background:var(--primary);color:#fff;padding:calc(var(--safe-top) + 24px) 20px 26px;text-align:center;flex-shrink:0;}
+.prof-av-big,.pass-prof-av{width:72px;height:72px;border-radius:50%;background:#fff;color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;margin:0 auto 12px;}
+.prof-plate{font-size:20px;font-weight:800;letter-spacing:0.05em;}
+.prof-name{font-size:17px;font-weight:700;margin-top:2px;}
+.prof-plate + .prof-name{font-size:14px;font-weight:500;color:rgba(255,255,255,0.85);}
+.prof-phone{font-size:13px;color:rgba(255,255,255,0.8);margin-top:2px;}
+.prof-role-pill,.pass-role-pill{display:inline-block;margin-top:12px;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(255,255,255,0.16);color:#fff;}
+.prof-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(var(--safe-bottom) + 100px);}
+.prof-item{display:flex;align-items:center;justify-content:space-between;padding:14px;background:#fff;border-radius:16px;margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer;}
+.prof-l{display:flex;align-items:center;gap:12px;min-width:0;}
+.prof-ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.prof-txt strong{display:block;font-size:14.5px;color:var(--text);font-weight:600;}
+.prof-txt small{font-size:12.5px;color:var(--text2);}
+.chev{color:var(--text3);font-size:20px;}
+.btn-logout{width:100%;min-height:50px;margin-top:8px;margin-bottom:24px;padding:14px;background:#fff;border:1px solid var(--danger-bg);border-radius:14px;color:var(--danger);font-size:15px;font-weight:600;cursor:pointer;}
 
-/* SCANNER */
+/* SCANNER (reservado à câmara) */
 .scanner-area{background:#000;position:relative;overflow:hidden;flex-shrink:0;}
 .scanner-area video{width:100%;display:block;object-fit:cover;}
-.scanner-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
-.scan-frame{width:200px;height:200px;position:relative;}
-.scan-corner{position:absolute;width:24px;height:24px;border-color:var(--gold);border-style:solid;border-width:0;}
-.scan-corner.tl{top:0;left:0;border-top-width:3px;border-left-width:3px;border-radius:4px 0 0 0;}
-.scan-corner.tr{top:0;right:0;border-top-width:3px;border-right-width:3px;border-radius:0 4px 0 0;}
-.scan-corner.bl{bottom:0;left:0;border-bottom-width:3px;border-left-width:3px;border-radius:0 0 0 4px;}
-.scan-corner.br{bottom:0;right:0;border-bottom-width:3px;border-right-width:3px;border-radius:0 0 4px 0;}
-.scan-line{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:scanMove 2s ease-in-out infinite;}
-@keyframes scanMove{0%,100%{top:10px;opacity:0.7;}50%{top:185px;opacity:1;}}
-.scan-hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:rgba(255,255,255,0.7);}
 
-/* PASS CONTENT */
-.pass-content{flex:1;overflow-y:auto;padding:16px 16px 100px;-webkit-overflow-scrolling:touch;}
-.pass-content::-webkit-scrollbar{display:none;}
-.scan-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;text-align:center;margin-bottom:14px;}
-.scan-card-icon{font-size:40px;margin-bottom:10px;}
-.scan-card-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:6px;}
-.scan-card-sub{font-size:12px;color:var(--text2);line-height:1.5;}
-.btn-scan{width:100%;padding:16px;background:linear-gradient(135deg,#00C9A7,#009B7D);border:none;border-radius:13px;color:#fff;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:12px;}
+/* ── BARRA INFERIOR ── */
+.bnav{position:absolute;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);padding:8px 0 calc(var(--safe-bottom) + 8px);display:flex;justify-content:space-around;z-index:10;}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;padding:6px 4px;cursor:pointer;color:var(--text2);min-height:52px;}
+.nb.active{color:var(--primary);}
+.nb svg{width:24px;height:24px;}
+.nb span{font-size:12px;font-weight:500;}
+.nb.active span{font-weight:700;}
 
-/* CONFIRM PAYMENT PASSENGER */
-.confirm-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:14px;}
-.confirm-driver{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border);}
-.confirm-driver-av{width:48px;height:48px;border-radius:50%;background:var(--green-bg);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:var(--green2);flex-shrink:0;}
-.confirm-driver-info strong{display:block;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;}
-.confirm-driver-info small{font-size:12px;color:var(--text2);}
-.confirm-plate{display:inline-block;padding:3px 10px;background:rgba(255,255,255,0.08);border-radius:6px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.06em;margin-top:4px;}
-.confirm-amount{text-align:center;padding:16px 0;}
-.confirm-amount small{font-size:11px;color:var(--text2);display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.08em;}
-.confirm-amount strong{font-family:'Syne',sans-serif;font-size:40px;font-weight:800;color:var(--green2);}
-.confirm-detail{padding:12px 0;}
-.conf-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
-.conf-row:last-child{border-bottom:none;}
-.conf-row span:first-child{color:var(--text2);}
-
-/* PASS HISTORY */
-.pass-txn{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
-.pass-txn:last-child{border-bottom:none;}
-.pass-txn-ic{width:38px;height:38px;border-radius:12px;background:var(--gold-bg);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
-.pass-txn-info{flex:1;}
-.pass-txn-name{font-size:13px;font-weight:500;color:var(--text);}
-.pass-txn-sub{font-size:11px;color:var(--text2);}
-.pass-txn-amt{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--red);flex-shrink:0;}
-
-/* PROFILE PASSENGER */
-.pass-prof-hdr{background:linear-gradient(180deg,#1A1A0B,#0F0F06);padding:calc(var(--safe-top)+20px) 20px 24px;text-align:center;flex-shrink:0;}
-.pass-prof-av{width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,#00C9A7,#007A63);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:26px;color:#fff;margin:0 auto 12px;}
-.pass-role-pill{display:inline-block;margin-top:10px;padding:5px 16px;border-radius:20px;font-size:11px;font-weight:600;background:var(--green-bg);color:var(--green2);border:1px solid rgba(0,201,167,0.2);}
-
-/* BOTTOM NAV */
-.bnav{position:absolute;bottom:0;left:0;right:0;background:rgba(8,15,26,0.96);border-top:1px solid var(--border);backdrop-filter:blur(20px);padding:10px 0 calc(var(--safe-bottom)+10px);display:flex;justify-content:space-around;}
-.bnav.gold{background:rgba(7,16,30,0.96);}
-.nb{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;padding:6px 20px;cursor:pointer;color:var(--text3);transition:color 0.2s;}
-.nb.active{color:var(--green2);}
-.nb.gold-active.active{color:var(--green2);}
-.nb svg{width:23px;height:23px;}
-.nb span{font-size:10px;font-weight:500;}
-
-/* SUCCESS */
-.success-overlay{position:fixed;inset:0;background:#080F1A;z-index:600;display:none;flex-direction:column;align-items:center;justify-content:center;padding:32px;}
+/* ── SUCESSO ── */
+.success-overlay{position:fixed;inset:0;background:var(--bg);z-index:600;display:none;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px;}
 .success-overlay.show{display:flex;}
-.success-circle{width:80px;height:80px;border-radius:50%;background:var(--green-bg);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;margin-bottom:20px;font-size:36px;animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);}
+.success-circle{width:84px;height:84px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:18px;font-size:40px;font-weight:700;animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);box-shadow:0 12px 30px rgba(18,122,85,0.3);}
+.success-circle.pending{background:var(--warn-bg);color:var(--warn);box-shadow:none;}
 @keyframes popIn{from{transform:scale(0);}to{transform:scale(1);}}
-.success-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:8px;text-align:center;}
-.success-amt{font-family:'Syne',sans-serif;font-size:44px;font-weight:800;color:var(--green2);letter-spacing:-0.03em;margin-bottom:4px;}
-.success-ref{font-size:11px;color:var(--text3);font-family:monospace;margin-bottom:28px;}
-.success-detail{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;width:100%;max-width:320px;margin-bottom:24px;}
-.sd-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
-.sd-row:last-child{border-bottom:none;}
-.sd-row span:first-child{color:var(--text2);}
-.sd-row span:last-child{color:var(--text);font-weight:500;}
+.success-title{font-size:20px;font-weight:700;margin-bottom:6px;text-align:center;}
+.success-amt{font-size:42px;font-weight:800;color:var(--text);letter-spacing:-0.03em;margin-bottom:4px;}
+.success-ref{font-size:12px;color:var(--text3);font-family:ui-monospace,monospace;margin-bottom:24px;}
+.success-detail{background:#fff;border-radius:16px;padding:6px 16px;width:100%;max-width:340px;margin-bottom:20px;box-shadow:var(--shadow);}
 
-/* TOAST */
-.toast{position:fixed;top:calc(var(--safe-top)+14px);left:14px;right:14px;background:linear-gradient(135deg,#0A1E30,#071528);border:1px solid rgba(0,201,167,0.25);border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px;z-index:1000;transform:translateY(-130px);opacity:0;transition:all 0.4s cubic-bezier(0.34,1.56,0.64,1);box-shadow:0 20px 60px rgba(0,0,0,0.5);}
+/* ── TOAST ── */
+.toast{position:fixed;top:calc(var(--safe-top) + 12px);left:12px;right:12px;background:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;z-index:1000;transform:translateY(-140px);opacity:0;transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1);box-shadow:var(--shadow-lg);}
 .toast.show{transform:translateY(0);opacity:1;}
-.t-ic{width:38px;height:38px;background:var(--green-bg);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
-.t-txt strong{display:block;font-size:13px;color:var(--text);font-weight:600;}
-.t-txt small{font-size:11px;color:var(--text2);}
+.t-ic{width:38px;height:38px;background:var(--primary-bg);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.t-txt strong{display:block;font-size:14px;color:var(--text);font-weight:600;}
+.t-txt small{font-size:12.5px;color:var(--text2);}
 
-/* ── PROFILE MODALS ── */
-.prof-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:700;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px);}
-.prof-modal-overlay.show{display:flex;}
-.prof-modal{background:#0D1A28;border:1px solid var(--border);border-radius:24px 24px 0 0;padding:20px 20px calc(var(--safe-bottom)+28px);width:100%;max-width:480px;max-height:85vh;overflow-y:auto;}
-.prof-modal-handle{width:40px;height:4px;background:var(--text3);border-radius:2px;margin:0 auto 18px;}
-.prof-modal-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:4px;}
-.prof-modal-sub{font-size:12px;color:var(--text2);margin-bottom:20px;}
-.prof-modal-section{margin-bottom:16px;}
-.prof-modal-label{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text2);margin-bottom:8px;display:block;}
-.prof-modal-input{width:100%;background:rgba(255,255,255,0.07);border:1px solid var(--border);border-radius:13px;padding:14px 16px;font-size:15px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.2s;margin-bottom:4px;}
-.prof-modal-input:focus{border-color:var(--green2);}
-.prof-modal-input::placeholder{color:var(--text3);}
-.prof-modal-info{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px;}
-.pmi-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
-.pmi-row:last-child{border-bottom:none;}
-.pmi-row span:first-child{color:var(--text2);}
-.pmi-row span:last-child{color:var(--text);font-weight:500;}
-.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--surface);border-radius:12px;margin-bottom:10px;border:1px solid var(--border);}
-.toggle-label strong{display:block;font-size:13px;color:var(--text);}
-.toggle-label small{font-size:11px;color:var(--text2);}
-.toggle{width:44px;height:26px;border-radius:13px;background:var(--green);border:none;cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;}
-.toggle::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform 0.2s;}
-.toggle.off{background:var(--text3);}
-.toggle.off::after{transform:translateX(0);}
-.toggle.on::after{transform:translateX(18px);}
-.report-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;}
-.report-card-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;}
-.report-stat-row{display:flex;gap:10px;margin-bottom:10px;}
-.report-stat{flex:1;background:rgba(255,255,255,0.04);border-radius:10px;padding:10px 12px;text-align:center;}
-.report-stat-val{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--green2);}
-.report-stat-lbl{font-size:10px;color:var(--text2);margin-top:2px;}
-.btn-modal-confirm{width:100%;padding:16px;background:linear-gradient(135deg,#00C9A7,#009B7D);border:none;border-radius:13px;color:#fff;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;}
-.btn-modal-cancel{width:100%;padding:12px;background:none;border:none;color:var(--text2);font-size:13px;cursor:pointer;margin-top:6px;}
-.pin-row-small{display:flex;gap:8px;justify-content:center;margin:8px 0;}
-.pin-inp-small{width:48px;height:52px;background:rgba(255,255,255,0.07);border:1px solid var(--border);border-radius:12px;text-align:center;font-size:20px;font-weight:700;color:var(--text);font-family:'Syne',sans-serif;outline:none;transition:border-color 0.2s;}
-.pin-inp-small:focus{border-color:var(--green2);}
-.notif-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;}
-.notif-on{background:var(--green-bg);color:var(--green2);}
-.notif-off{background:var(--surface2);color:var(--text3);}
-
-/* ── PROFILE PANELS ── */
-.prof-panel{position:fixed;inset:0;background:#080F1A;z-index:700;display:none;flex-direction:column;}
+/* ── PAINÉIS ── */
+.prof-panel{position:fixed;inset:0;background:var(--bg);z-index:700;display:none;flex-direction:column;}
 .prof-panel.show{display:flex;}
-.panel-hdr{background:var(--navy);padding:calc(var(--safe-top)+14px) 20px 16px;display:flex;align-items:center;gap:14px;flex-shrink:0;border-bottom:1px solid var(--border);}
-.panel-back{width:36px;height:36px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--text2);flex-shrink:0;}
-.panel-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;}
-.panel-body{flex:1;overflow-y:auto;padding:20px 20px calc(var(--safe-bottom)+40px);-webkit-overflow-scrolling:touch;}
+.panel-hdr{background:var(--bg);padding:calc(var(--safe-top) + 14px) 20px 12px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.panel-title{font-size:18px;font-weight:700;}
+.panel-body{flex:1;overflow-y:auto;padding:8px 20px calc(var(--safe-bottom) + 40px);-webkit-overflow-scrolling:touch;}
 .panel-body::-webkit-scrollbar{display:none;}
 .panel-section{margin-bottom:24px;}
-.panel-section-title{font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
-.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--surface);border-radius:12px;margin-bottom:8px;border:1px solid var(--border);}
-.toggle-info strong{display:block;font-size:13px;color:var(--text);}
-.toggle-info small{font-size:11px;color:var(--text2);}
-.toggle{width:44px;height:24px;border-radius:12px;background:var(--text3);border:none;cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;}
-.toggle.on{background:var(--green);}
-.toggle::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left 0.2s;}
-.toggle.on::after{left:23px;}
-.info-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px;}
-.info-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;}
-.info-row:last-child{border-bottom:none;}
-.info-row span:first-child{color:var(--text2);}
-.info-row span:last-child{color:var(--text);font-weight:500;}
-.report-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px;}
-.report-ic{width:38px;height:38px;border-radius:11px;background:var(--green-bg);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
-.report-info{flex:1;}
-.report-name{font-size:13px;font-weight:500;color:var(--text);}
-.report-sub{font-size:11px;color:var(--text2);}
-.report-amt{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--green2);}
-.success-msg{background:var(--green-bg);border:1px solid rgba(39,196,154,0.2);border-radius:12px;padding:12px 16px;font-size:13px;color:var(--green2);text-align:center;margin-top:12px;display:none;}
-.success-msg.show{display:block;}
-.error-msg{background:var(--red-bg);border:1px solid rgba(226,75,74,0.2);border-radius:12px;padding:12px 16px;font-size:13px;color:var(--red);text-align:center;margin-top:12px;display:none;}
-.error-msg.show{display:block;}
+.panel-section-title{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px;}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:#fff;border-radius:14px;margin-bottom:8px;box-shadow:var(--shadow);}
+.toggle-info strong{display:block;font-size:14px;color:var(--text);font-weight:600;}
+.toggle-info small{font-size:12.5px;color:var(--text2);}
+.toggle{width:46px;height:28px;border-radius:14px;background:#C9D2E1;border:none;cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;}
+.toggle.on{background:var(--primary);}
+.toggle::after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2);}
+.toggle.on::after{left:21px;}
+.info-card,.prof-modal-info{background:#fff;border-radius:16px;padding:4px 16px;margin-bottom:12px;box-shadow:var(--shadow);}
+.report-card{margin-bottom:10px;}
+.success-msg,.error-msg{border-radius:12px;padding:12px 14px;font-size:13.5px;text-align:center;margin-top:12px;display:none;font-weight:500;}
+.success-msg{background:var(--ok-bg);color:var(--ok);}
+.error-msg{background:var(--danger-bg);color:var(--danger);}
+.success-msg.show,.error-msg.show{display:block;}
+.f-err{font-size:13px;color:var(--danger);margin-top:8px;}
 
+/* ── HISTÓRICO (separador) ── */
+.page-hdr{padding:calc(var(--safe-top) + 18px) 20px 6px;flex-shrink:0;}
+.page-hdr h1{font-size:24px;font-weight:800;letter-spacing:-0.02em;}
+.sum-row{display:flex;gap:8px;margin:12px 0 4px;}
+.sum{flex:1;background:#fff;border-radius:14px;padding:12px;box-shadow:var(--shadow);}
+.sum strong{display:block;font-size:15px;font-weight:700;}
+.sum small{font-size:11.5px;color:var(--text2);}
 
-/* ── OFFLINE BANNER ── */
-.offline-banner{position:fixed;top:0;left:0;right:0;z-index:2000;padding:10px 16px;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;transform:translateY(-100%);transition:transform 0.3s;backdrop-filter:blur(10px);}
+/* ── ESTADOS DE REDE / DEMO / DIÁLOGO ── */
+.offline-banner{position:fixed;top:0;left:0;right:0;z-index:2000;padding:calc(var(--safe-top) + 10px) 16px 10px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;transform:translateY(-100%);transition:transform 0.3s;}
 .offline-banner.show{transform:translateY(0);}
-.demo-badge{position:fixed;top:calc(env(safe-area-inset-top,0px) + 4px);left:50%;transform:translateX(-50%);z-index:1500;padding:3px 9px;border-radius:10px;font-size:9px;font-weight:700;letter-spacing:0.06em;background:rgba(201,168,76,0.92);color:#0B1F3A;cursor:pointer;display:none;}
-.demo-badge.show{display:block;}
-.f-err{font-size:12px;color:#E24B4A;margin-top:8px;min-height:0;}
-.btn-full[disabled],.btn-secondary[disabled]{opacity:0.55;pointer-events:none;}
-.txn-pending{opacity:0.7;}
-.ui-dlg{position:fixed;inset:0;z-index:3000;background:rgba(5,12,24,0.72);display:none;align-items:center;justify-content:center;padding:24px;}
-.ui-dlg.show{display:flex;}
-.ui-dlg-box{width:100%;max-width:340px;background:#12263F;border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:22px 20px 16px;box-shadow:0 20px 60px rgba(0,0,0,0.5);}
-.ui-dlg-msg{font-size:15px;line-height:1.5;color:#fff;white-space:pre-line;margin-bottom:18px;}
-.ui-dlg-btns{display:flex;gap:10px;}
-.ui-dlg-btns button{flex:1;min-height:46px;border-radius:12px;border:0;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;cursor:pointer;}
-.ui-dlg-ok{background:var(--green2);color:#0B1F3A;}
-.ui-dlg-cancel{background:rgba(255,255,255,0.08);color:#fff;}
-.offline-banner.offline{background:rgba(226,75,74,0.95);color:#fff;}
-.offline-banner.syncing{background:rgba(201,168,76,0.95);color:#fff;}
-.offline-banner.synced{background:rgba(26,127,90,0.95);color:#fff;}
+.offline-banner.offline{background:var(--danger);color:#fff;}
+.offline-banner.syncing{background:#FFD666;color:var(--warn);}
+.offline-banner.synced{background:var(--ok);color:#fff;}
 .ob-dot{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite;}
-.sync-queue-badge{position:fixed;bottom:calc(var(--safe-bottom)+80px);right:16px;background:var(--gold);color:#fff;font-family:'Syne',sans-serif;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;display:none;z-index:500;cursor:pointer;}
+.demo-badge{position:fixed;top:calc(var(--safe-top) + 4px);left:50%;transform:translateX(-50%);z-index:1500;padding:3px 9px;border-radius:10px;font-size:9px;font-weight:700;letter-spacing:0.06em;background:#FFD666;color:var(--warn);cursor:pointer;display:none;}
+.demo-badge.show{display:block;}
+.sync-queue-badge{position:fixed;bottom:calc(var(--safe-bottom) + 84px);right:16px;background:var(--warn-bg);color:var(--warn);font-size:12px;font-weight:700;padding:7px 12px;border-radius:20px;display:none;z-index:500;cursor:pointer;box-shadow:var(--shadow-lg);}
 .sync-queue-badge.show{display:block;}
+.btn-full[disabled],.btn-secondary[disabled],.pay-tile[disabled]{opacity:0.55;pointer-events:none;}
+.ui-dlg{position:fixed;inset:0;z-index:3000;background:rgba(11,27,63,0.45);display:none;align-items:center;justify-content:center;padding:24px;}
+.ui-dlg.show{display:flex;}
+.ui-dlg-box{width:100%;max-width:340px;background:#fff;border-radius:20px;padding:22px 20px 16px;box-shadow:var(--shadow-lg);}
+.ui-dlg-msg{font-size:15px;line-height:1.5;color:var(--text);white-space:pre-line;margin-bottom:18px;}
+.ui-dlg-btns{display:flex;gap:10px;}
+.ui-dlg-btns button{flex:1;min-height:48px;border-radius:12px;border:0;font-weight:700;font-size:15px;cursor:pointer;}
+.ui-dlg-ok{background:var(--primary);color:#fff;}
+.ui-dlg-cancel{background:var(--surface2);color:var(--text);}
 
-
-/* ── ESTILO INSPIRADO NA APRESENTAÇÃO ── */
-
-/* Fundo principal mais profundo */
-#screen-driver, #screen-passenger { background: linear-gradient(160deg,#0A1530 0%,#0D1B3E 60%,#091428 100%); }
-
-/* Cards com elevação e sombra */
-.txn-box, .qr-card, .qr-info, .confirm-card, .scan-card, .prof-item,
-.info-card, .report-card, .faq-item, .checklist {
-  box-shadow: var(--card-shadow);
-}
-
-/* Today card — gradiente mais rico como na apresentação */
-.today {
-  background: linear-gradient(135deg,#00C9A7 0%,#00966D 50%,#006D4E 100%) !important;
-  box-shadow: 0 12px 40px rgba(0,201,167,0.25);
-}
-
-/* Botão principal — mais alto e com sombra forte */
-.btn-p, .btn-full, .btn-confirm, .btn-scan {
-  padding: 18px !important;
-  letter-spacing: 0.04em;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.35) !important;
-  font-size: 15px !important;
-}
-
-/* Inputs com mais contraste */
-.f-inp, .search-input {
-  background: rgba(255,255,255,0.06) !important;
-  border: 1px solid rgba(255,255,255,0.1) !important;
-  color: #FFFFFF !important;
-  padding: 16px 18px !important;
-  font-size: 16px !important;
-}
-.f-inp:focus, .search-input:focus {
-  border-color: var(--green2) !important;
-  background: rgba(255,255,255,0.09) !important;
-}
-
-/* Header do app — mais escuro e premium */
-.app-hdr, .pass-hdr {
-  background: linear-gradient(180deg,#0A1530 0%,#0D1B3E 100%) !important;
-  border-bottom: 1px solid rgba(255,255,255,0.06) !important;
-  padding-bottom: 20px !important;
-}
-
-/* Greeting — título mais bold */
-.greet strong {
-  font-size: 22px !important;
-  letter-spacing: -0.02em;
-}
-
-/* Stats — mais espaçados */
-.stat {
-  border-radius: 14px !important;
-  padding: 14px !important;
-  background: rgba(255,255,255,0.1) !important;
-}
-.stat-val { font-size: 18px !important; }
-
-/* Pill — mais visível */
-.pill, .pass-pill {
-  padding: 7px 16px !important;
-  font-size: 12px !important;
-  letter-spacing: 0.05em;
-}
-
-/* Nav bottom — mais espaçado */
-.bnav { padding: 12px 0 calc(var(--safe-bottom)+12px) !important; }
-.nb svg { width: 26px !important; height: 26px !important; }
-.nb span { font-size: 11px !important; font-weight: 600; }
-
-/* QR box — sombra interna */
-.qr-box {
-  border-radius: 16px !important;
-  padding: 18px !important;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-}
-
-/* Role cards na welcome — mais premium */
-.role-card {
-  padding: 24px !important;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-  border-width: 1px;
-}
-.role-card:hover { transform: translateY(-2px); }
-
-/* Prof header — gradiente rico */
-.prof-hdr, .pass-prof-hdr, .pass-hdr {
-  background: linear-gradient(160deg,#0A1530,#0D1B3E) !important;
-}
-
-/* Plate badge — mais destaque */
-.plate-badge {
-  background: rgba(0,201,167,0.1) !important;
-  border-color: rgba(0,201,167,0.25) !important;
-  color: var(--green2) !important;
-  font-size: 14px !important;
-  padding: 6px 14px !important;
-}
-
-/* Today amount — maior */
-.today-amt { font-size: 42px !important; }
-
-/* Modal — mais profundo */
-.modal {
-  background: #0A1530 !important;
-  border-top: 1px solid rgba(255,255,255,0.08) !important;
-}
-
-/* Pax e val buttons */
-.pax-btn.active, .val-preset.active {
-  background: rgba(0,201,167,0.15) !important;
-  border-color: rgba(0,201,167,0.4) !important;
-  color: var(--green2) !important;
-}
-
-/* Success overlay */
-.success-overlay { background: #0A1530 !important; }
-.success-circle {
-  width: 90px !important;
-  height: 90px !important;
-  font-size: 42px !important;
-  box-shadow: 0 0 60px rgba(0,201,167,0.2);
-}
-.success-amt { font-size: 48px !important; }
-
-/* Panel headers */
-.panel-hdr { background: linear-gradient(180deg,#0A1530,#0D1B3E) !important; }
-
-/* Sidebar do dashboard */
-.sidebar { background: #07101E !important; }
-
+button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid rgba(20,70,201,0.45);outline-offset:2px;}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
 </style>
+
 </head>
 <body>
 
+<!-- ÍCONES -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-nowifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M12 20h.01"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/></symbol>
+  <symbol id="i-moto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M15 6h2.5l2.5 7.5M5.5 17l4-7h6l3 7M9 10l-1.5-3H5"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v2a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/></symbol>
+</svg>
+
 <!-- OFFLINE BANNER -->
-<div class="offline-banner" id="offline-banner">
+<div class="offline-banner" id="offline-banner" role="status">
   <span class="ob-dot"></span>
   <span id="offline-msg">Sem internet — modo offline activo</span>
 </div>
@@ -524,30 +367,24 @@ body{font-family:'DM Sans',sans-serif;color:var(--text);font-size:14px;line-heig
 <!-- ══ WELCOME ══ -->
 <div id="screen-welcome" class="screen active">
   <div class="wl-logo">
-    <div class="logo-mark">
-      <svg viewBox="0 0 36 36" fill="none">
-        <polygon points="18,1 33,9 33,27 18,35 3,27 3,9" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
-        <text x="18" y="16" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="700" fill="#FFFFFF">YP</text>
-        <text x="18" y="27" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="800" fill="#27C49A">+</text>
-      </svg>
-    </div>
-    <h1>Yela<span style="color:var(--green2);">Pay</span><span style="color:var(--green2);">+</span></h1>
-    <p>Pagamento digital para transporte em Angola</p>
+    <div class="logo-mark" aria-hidden="true">Y+</div>
+    <h1>YelaPay+</h1>
+    <p>Pagamento digital para táxi e moto em Angola</p>
   </div>
   <div class="role-cards">
-    <div class="role-card driver" onclick="showDriverLogin()">
-      <div class="role-icon driver">🚗</div>
+    <div class="role-card" onclick="showPassengerLogin()" role="button" tabindex="0">
+      <div class="role-icon"><svg><use href="#i-wallet"/></svg></div>
       <div class="role-info">
-        <div class="role-title">Sou motorista</div>
-        <div class="role-desc">Recebe pagamentos com QR Code · Login com telefone</div>
+        <div class="role-title">Sou passageiro</div>
+        <div class="role-desc">Paga a viagem com o telemóvel · rápido e seguro</div>
       </div>
       <span class="role-arrow">›</span>
     </div>
-    <div class="role-card passenger" onclick="showPassengerLogin()">
-      <div class="role-icon passenger">👤</div>
+    <div class="role-card" onclick="showDriverLogin()" role="button" tabindex="0">
+      <div class="role-icon"><svg><use href="#i-car"/></svg></div>
       <div class="role-info">
-        <div class="role-title">Sou passageiro</div>
-        <div class="role-desc">Paga a viagem com o telemóvel · Rápido e seguro</div>
+        <div class="role-title">Sou motorista</div>
+        <div class="role-desc">Recebe pagamentos com QR Code · táxi ou moto</div>
       </div>
       <span class="role-arrow">›</span>
     </div>
@@ -557,79 +394,71 @@ body{font-family:'DM Sans',sans-serif;color:var(--text);font-size:14px;line-heig
 <!-- ══ DRIVER LOGIN ══ -->
 <div id="screen-driver-login" class="screen form-screen">
   <div class="form-hdr">
-    <div class="back-btn" onclick="goWelcome()">←</div>
+    <button class="back-btn" onclick="goWelcome()" aria-label="Voltar">←</button>
     <div class="form-hdr-title">Entrar como motorista</div>
   </div>
   <div class="form-body">
     <div class="f-group">
-      <label class="f-lbl">Número de telefone</label>
+      <label class="f-lbl" for="d-phone">Número de telefone</label>
       <input class="f-inp" type="tel" id="d-phone" placeholder="+244 9XX XXX XXX" inputmode="tel" autocomplete="tel">
       <p class="f-hint">O número com que registaste a conta</p>
     </div>
     <div class="f-group">
-      <label class="f-lbl">PIN (4 a 6 dígitos)</label>
-      <div class="pin-row">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp1">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp2">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp3">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp4">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp5">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp6">
+      <label class="f-lbl">PIN</label>
+      <div class="pin-row" data-pin="dp">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp1" aria-label="Dígito 1 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp2" aria-label="Dígito 2 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp3" aria-label="Dígito 3 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp4" aria-label="Dígito 4 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp5" aria-label="Dígito 5 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="dp6" aria-label="Dígito 6 do PIN">
       </div>
-      <p class="f-hint">Entre 4 a 6 dígitos</p>
+      <p class="f-hint">Os 6 dígitos do teu PIN</p>
     </div>
     <button class="btn-full" onclick="driverLogin()">Entrar</button>
     <button class="btn-secondary" onclick="showDriverRegister()">Ainda não tenho conta — Registar</button>
-
   </div>
 </div>
 
 <!-- ══ DRIVER REGISTER ══ -->
 <div id="screen-driver-register" class="screen form-screen">
   <div class="form-hdr">
-    <div class="back-btn" onclick="showDriverLogin()">←</div>
+    <button class="back-btn" onclick="showDriverLogin()" aria-label="Voltar">←</button>
     <div class="form-hdr-title">Cadastro de motorista</div>
   </div>
   <div class="form-body">
     <div class="f-group">
       <label class="f-lbl">Tipo de veículo</label>
       <div class="type-row">
-        <button class="type-btn active" id="type-candongueiro" onclick="setVehicleType('candongueiro')">
-          <span>🚐</span>Candongueiro
-        </button>
-        <button class="type-btn" id="type-taxi" onclick="setVehicleType('taxi')">
-          <span>🚗</span>Táxi
-        </button>
-        <button class="type-btn" id="type-kupapata" onclick="setVehicleType('kupapata')">
-          <span>🏍️</span>Kupapata
-        </button>
+        <button class="type-btn active" id="type-taxi" onclick="setVehicleType('taxi')"><svg><use href="#i-car"/></svg>Táxi</button>
+        <button class="type-btn" id="type-moto" onclick="setVehicleType('moto')"><svg><use href="#i-moto"/></svg>Moto</button>
       </div>
     </div>
     <div class="f-group">
-      <label class="f-lbl">Matrícula</label>
+      <label class="f-lbl" for="r-plate">Matrícula</label>
       <input class="f-inp upper" type="text" id="r-plate" placeholder="LDA-00-00-HA" autocomplete="off" autocorrect="off" spellcheck="false">
       <p class="f-hint" id="plate-hint">Formato: LDA-00-00-HA ou LD-00-00-HA</p>
     </div>
     <div class="f-group">
-      <label class="f-lbl">Nome completo</label>
-      <input class="f-inp" type="text" id="r-name" placeholder="Manuel João da Silva">
+      <label class="f-lbl" for="r-name">Nome completo</label>
+      <input class="f-inp" type="text" id="r-name" placeholder="Manuel João da Silva" autocomplete="name">
     </div>
     <div class="f-group">
-      <label class="f-lbl">Número de telefone</label>
-      <input class="f-inp" type="tel" id="r-phone" placeholder="+244 9XX XXX XXX" inputmode="tel">
+      <label class="f-lbl" for="r-phone">Número de telefone</label>
+      <input class="f-inp" type="tel" id="r-phone" placeholder="+244 9XX XXX XXX" inputmode="tel" autocomplete="tel">
       <p class="f-hint">Usado para entrar na app e receber notificações</p>
     </div>
     <div class="f-group">
-      <label class="f-lbl">Criar PIN (4 a 6 dígitos)</label>
-      <div class="pin-row">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp1">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp2">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp3">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp4">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp5">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp6">
+      <label class="f-lbl">Criar PIN de 6 dígitos</label>
+      <div class="pin-row" data-pin="rp">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp1" aria-label="Dígito 1 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp2" aria-label="Dígito 2 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp3" aria-label="Dígito 3 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp4" aria-label="Dígito 4 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp5" aria-label="Dígito 5 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="rp6" aria-label="Dígito 6 do PIN">
       </div>
-      <p class="f-hint">Escolhe entre 4 a 6 dígitos · Deixa os últimos em branco se preferires 4 ou 5</p>
+      <p class="f-hint">Preenche os 6 dígitos · evita datas de nascimento e 123456</p>
     </div>
     <button class="btn-full" onclick="driverRegister()">Criar conta</button>
   </div>
@@ -638,156 +467,156 @@ body{font-family:'DM Sans',sans-serif;color:var(--text);font-size:14px;line-heig
 <!-- ══ PASSENGER LOGIN ══ -->
 <div id="screen-passenger-login" class="screen form-screen">
   <div class="form-hdr">
-    <div class="back-btn" onclick="goWelcome()">←</div>
+    <button class="back-btn" onclick="goWelcome()" aria-label="Voltar">←</button>
     <div class="form-hdr-title">Entrar como passageiro</div>
   </div>
   <div class="form-body">
     <div class="f-group">
-      <label class="f-lbl">Número de telefone</label>
-      <input class="f-inp" type="tel" id="p-phone" placeholder="+244 9XX XXX XXX" inputmode="tel">
+      <label class="f-lbl" for="p-phone">Número de telefone</label>
+      <input class="f-inp" type="tel" id="p-phone" placeholder="+244 9XX XXX XXX" inputmode="tel" autocomplete="tel">
     </div>
     <div class="f-group">
-      <label class="f-lbl">PIN (4 a 6 dígitos)</label>
-      <div class="pin-row">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp1">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp2">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp3">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp4">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp5">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp6">
+      <label class="f-lbl">PIN</label>
+      <div class="pin-row" data-pin="pp">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp1" aria-label="Dígito 1 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp2" aria-label="Dígito 2 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp3" aria-label="Dígito 3 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp4" aria-label="Dígito 4 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp5" aria-label="Dígito 5 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="pp6" aria-label="Dígito 6 do PIN">
       </div>
-      <p class="f-hint">Entre 4 a 6 dígitos</p>
+      <p class="f-hint">Os 6 dígitos do teu PIN</p>
     </div>
-    <button class="btn-full" onclick="passengerLogin()" style="background:linear-gradient(135deg,var(--gold),#E8A020);">Entrar</button>
+    <button class="btn-full" onclick="passengerLogin()">Entrar</button>
     <button class="btn-secondary" onclick="showPassengerRegister()">Ainda não tenho conta — Registar</button>
-
   </div>
 </div>
 
 <!-- ══ PASSENGER REGISTER ══ -->
 <div id="screen-passenger-register" class="screen form-screen">
   <div class="form-hdr">
-    <div class="back-btn" onclick="showPassengerLogin()">←</div>
+    <button class="back-btn" onclick="showPassengerLogin()" aria-label="Voltar">←</button>
     <div class="form-hdr-title">Cadastro de passageiro</div>
   </div>
   <div class="form-body">
     <div class="f-group">
-      <label class="f-lbl">Nome completo</label>
-      <input class="f-inp" type="text" id="pr-name" placeholder="Ana Teixeira da Silva">
+      <label class="f-lbl" for="pr-name">Nome completo</label>
+      <input class="f-inp" type="text" id="pr-name" placeholder="Ana Teixeira da Silva" autocomplete="name">
     </div>
     <div class="f-group">
-      <label class="f-lbl">Número de telefone</label>
-      <input class="f-inp" type="tel" id="pr-phone" placeholder="+244 9XX XXX XXX" inputmode="tel">
+      <label class="f-lbl" for="pr-phone">Número de telefone</label>
+      <input class="f-inp" type="tel" id="pr-phone" placeholder="+244 9XX XXX XXX" inputmode="tel" autocomplete="tel">
       <p class="f-hint">Usado para entrar na app e receber recibos</p>
     </div>
     <div class="f-group">
-      <label class="f-lbl">Criar PIN (4 a 6 dígitos)</label>
-      <div class="pin-row">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp1">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp2">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp3">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp4">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp5">
-        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp6">
+      <label class="f-lbl">Criar PIN de 6 dígitos</label>
+      <div class="pin-row" data-pin="prp">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp1" aria-label="Dígito 1 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp2" aria-label="Dígito 2 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp3" aria-label="Dígito 3 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp4" aria-label="Dígito 4 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp5" aria-label="Dígito 5 do PIN">
+        <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="prp6" aria-label="Dígito 6 do PIN">
       </div>
-      <p class="f-hint">Escolhe entre 4 a 6 dígitos · Mais dígitos = mais segurança</p>
+      <p class="f-hint">Preenche os 6 dígitos · evita datas de nascimento e 123456</p>
     </div>
-    <button class="btn-full" onclick="passengerRegister()" style="background:linear-gradient(135deg,var(--gold),#E8A020);">Criar conta</button>
+    <button class="btn-full" onclick="passengerRegister()">Criar conta</button>
   </div>
 </div>
 
 <!-- ══ DRIVER APP ══ -->
 <div id="screen-driver" class="screen">
   <div id="dtab-home" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
-    <div class="app-hdr">
-      <div class="hdr-top">
-        <div class="greet"><small>Bem-vindo</small><strong id="d-uname">Motorista</strong></div>
-        <div class="av" id="d-uav">M</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span class="pill"><span class="dot"></span> Online</span>
-        <span class="plate-badge" id="d-plate-badge">—</span>
-      </div>
-    </div>
-    <div class="scrl">
-      <div class="install-banner" id="ib">
-        <div class="ib-icon">📲</div>
-        <div class="ib-text">
-          <strong>Instalar no iPhone</strong>
-          <small>Safari → <strong style="color:var(--gold)">Partilhar</strong> → <strong style="color:var(--gold)">Adicionar ao ecrã inicial</strong></small>
+    <div class="pass-content" style="padding-left:0;padding-right:0;">
+      <div class="hero">
+        <div class="hero-top">
+          <div class="brand"><div class="brand-mark" id="d-uav">Y+</div><div><div class="brand-name" id="d-uname">Motorista</div></div></div>
+          <button class="icon-btn" onclick="openPanel('panel-notif-driver')" aria-label="Notificações"><svg><use href="#i-bell"/></svg></button>
         </div>
-        <span class="ib-close" onclick="document.getElementById('ib').style.display='none'">×</span>
-      </div>
-      <div class="today">
-        <div class="today-lbl">Receita de hoje</div>
-        <div class="today-amt" id="d-amt">0 AKZ</div>
-        <div class="today-sub" id="d-sub">0 passageiros hoje</div>
-        <div class="today-sub" id="d-balance" style="margin-top:2px;">Saldo na carteira: —</div>
-        <div class="stat-row">
-          <div class="stat"><div class="stat-val" id="d-pax">0</div><div class="stat-lbl">Passageiros</div></div>
-          <div class="stat"><div class="stat-val" id="d-txns">0</div><div class="stat-lbl">Transacções</div></div>
-          <div class="stat"><div class="stat-val" id="d-avg">0 AKZ</div><div class="stat-lbl">Média/viagem</div></div>
+        <div class="hero-lbl">Receita de hoje</div>
+        <div class="hero-amt" id="d-amt">0 Kz</div>
+        <div class="hero-sub" id="d-sub">0 passageiros hoje</div>
+        <div class="hero-chips">
+          <span class="pill"><span class="dot"></span> Online</span>
+          <span class="plate-badge" id="d-plate-badge">—</span>
         </div>
       </div>
-      <div class="sec-title">Últimas transacções</div>
-      <div class="txn-box" id="d-txn-list">
-        <div class="empty">Sem transacções ainda.<br>Vai ao separador <strong style="color:var(--green2)">QR Code</strong><br>para receber o primeiro pagamento.</div>
+      <div style="padding:0 16px;">
+        <div class="today lift">
+          <div class="card-hdr" style="margin-bottom:10px;"><div class="card-title">Resumo</div><div class="card-aside" id="d-balance">Saldo na carteira: —</div></div>
+          <div class="stat-row">
+            <div class="stat"><div class="stat-val" id="d-pax">0</div><div class="stat-lbl">Passageiros</div></div>
+            <div class="stat"><div class="stat-val" id="d-txns">0</div><div class="stat-lbl">Pagamentos</div></div>
+            <div class="stat"><div class="stat-val" id="d-avg">0 Kz</div><div class="stat-lbl">Média</div></div>
+          </div>
+          <button class="btn-full" style="margin-top:14px;" onclick="dGoTab('qr');openPayModal()">Nova cobrança</button>
+        </div>
+        <div class="install-banner" id="ib">
+          <div class="ib-icon">📲</div>
+          <div class="ib-text">
+            <strong>Instalar no telemóvel</strong>
+            <small>iPhone: Safari → Partilhar → Adicionar ao ecrã inicial</small>
+          </div>
+          <button class="ib-close" onclick="document.getElementById('ib').style.display='none'" aria-label="Fechar" style="background:none;border:none;">×</button>
+        </div>
+        <div class="sec-hdr"><h2>Últimos pagamentos</h2><button class="link-btn" onclick="openPanel('panel-reports')">Ver todos</button></div>
+        <div class="txn-box" id="d-txn-list">
+          <div class="empty">Sem pagamentos ainda.<br>Toca em <strong>Nova cobrança</strong> para receber o primeiro.</div>
+        </div>
       </div>
     </div>
   </div>
 
   <div id="dtab-qr" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
-    <div class="app-hdr">
-      <div class="hdr-top">
-        <div class="greet"><small>O teu QR Code</small><strong>Mostrar ao passageiro</strong></div>
+    <div class="hero" style="padding-bottom:64px;">
+      <div class="hero-top" style="margin-bottom:0;">
+        <div><div class="hero-lbl">O teu QR Code</div><div class="card-title" style="color:#fff;">Mostrar ao passageiro</div></div>
         <span class="plate-badge" id="d-plate-badge2">—</span>
       </div>
     </div>
-    <div class="qr-scroll">
-      <div class="qr-card">
+    <div class="qr-scroll lift">
+      <div class="qr-card" id="qr-perm">
         <div class="qr-card-title">QR Code YelaPay+</div>
-        <div class="qr-card-sub">O passageiro aponta a câmara para pagar</div>
+        <div class="qr-card-sub">O passageiro lê este código para pagar</div>
         <div class="qr-box"><canvas id="qr-c" width="200" height="200"></canvas></div>
         <div class="qr-ref" id="qr-ref">A gerar...</div>
       </div>
       <!-- Estado 1: QR permanente (sem valor) -->
-      <div id="qr-state-idle" style="width:100%;max-width:320px;">
-        <div class="qr-info" style="margin-bottom:12px;">
+      <div id="qr-state-idle" style="width:100%;max-width:340px;">
+        <div class="qr-info">
           <div class="qr-info-title">Informação do motorista</div>
           <div class="qr-row"><span>Nome</span><span id="qi-name">—</span></div>
           <div class="qr-row"><span>Matrícula</span><span id="qi-plate">—</span></div>
           <div class="qr-row"><span>Telefone</span><span id="qi-phone">—</span></div>
-          <div class="qr-row"><span>Recebimento</span><span style="color:var(--green2)">Carteira YelaPay+</span></div>
+          <div class="qr-row"><span>Recebimento</span><span style="color:var(--ok)">Carteira YelaPay+</span></div>
         </div>
-        <button class="btn-full" onclick="openPayModal()">💳 Nova cobrança</button>
+        <button class="btn-full" onclick="openPayModal()">Nova cobrança</button>
       </div>
 
       <!-- Estado 2: QR com valor — mostrar ao passageiro -->
-      <div id="qr-state-charged" style="display:none;width:100%;max-width:320px;">
-        <div style="background:var(--green-bg);border:1px solid rgba(39,196,154,0.25);border-radius:14px;padding:12px 16px;margin-bottom:12px;text-align:center;">
-          <div style="font-size:11px;font-weight:600;color:var(--green2);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">Mostrar ao passageiro</div>
-          <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:#fff;" id="qr-charge-total">0 AKZ</div>
-          <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px;" id="qr-charge-detail">1 passageiro · 300 AKZ</div>
+      <div id="qr-state-charged" style="display:none;width:100%;max-width:340px;">
+        <div class="charge-box">
+          <div class="lbl">Mostrar ao passageiro</div>
+          <div class="val" id="qr-charge-total">0 Kz</div>
+          <div class="sub" id="qr-charge-detail">1 passageiro · 300 Kz</div>
         </div>
-        <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;text-align:center;margin-bottom:12px;">
-          <div style="font-size:11px;color:var(--text2);margin-bottom:10px;">QR Code com valor incluído</div>
-          <div class="qr-box" style="display:inline-block;"><canvas id="qr-charged" width="180" height="180"></canvas></div>
-          <div style="font-size:11px;color:var(--green2);font-family:monospace;margin-top:8px;font-weight:700;" id="qr-charge-ref">—</div>
+        <div class="qr-card" style="padding:14px;">
+          <div class="qr-card-sub" style="margin-bottom:10px;">QR Code com o valor incluído</div>
+          <div class="qr-box"><canvas id="qr-charged" width="180" height="180"></canvas></div>
+          <div class="qr-ref" id="qr-charge-ref" style="font-family:ui-monospace,monospace;">—</div>
         </div>
-        <div style="background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.2);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--text2);text-align:center;">
-          ⏳ A aguardar pagamento do passageiro...
-        </div>
-        <button class="btn-secondary" onclick="cancelCharge()">✕ Cancelar e recomeçar</button>
+        <div class="wait-box">⏳ A aguardar o pagamento do passageiro…</div>
+        <button class="btn-secondary" onclick="cancelCharge()">Cancelar e recomeçar</button>
       </div>
 
       <!-- Estado 3: Confirmado -->
-      <div id="qr-state-confirmed" style="display:none;width:100%;max-width:320px;">
-        <div style="background:var(--green-bg);border:1px solid rgba(39,196,154,0.3);border-radius:16px;padding:20px;text-align:center;margin-bottom:12px;">
-          <div style="font-size:36px;margin-bottom:8px;">✅</div>
-          <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px;">Pagamento recebido!</div>
-          <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--green2);" id="qr-confirmed-amt">0 AKZ</div>
+      <div id="qr-state-confirmed" style="display:none;width:100%;max-width:340px;">
+        <div class="done-box">
+          <div class="ic">✓</div>
+          <strong>Pagamento recebido</strong>
+          <div class="val" id="qr-confirmed-amt">0 Kz</div>
         </div>
-        <button class="btn-full" onclick="newCharge()">💳 Nova cobrança</button>
+        <button class="btn-full" onclick="newCharge()">Nova cobrança</button>
       </div>
     </div>
   </div>
@@ -797,128 +626,127 @@ body{font-family:'DM Sans',sans-serif;color:var(--text);font-size:14px;line-heig
       <div class="prof-av-big" id="d-pav">M</div>
       <div class="prof-plate" id="d-pplate">—</div>
       <div class="prof-name" id="d-pname">—</div>
-      <span class="prof-role-pill">🚗 Motorista Activo</span>
+      <span class="prof-role-pill">Motorista activo</span>
     </div>
     <div class="prof-scroll">
-      <div class="prof-item" onclick="openPanel('panel-bank')"><div class="prof-l"><div class="prof-ic" style="background:var(--green-bg)">🏦</div><div class="prof-txt"><strong>Conta bancária</strong><small id="bank-status">Configurar liquidação D+0</small></div></div><span class="chev">›</span></div>
-      <div class="prof-item" onclick="openPanel('panel-vehicle')"><div class="prof-l"><div class="prof-ic" style="background:var(--gold-bg)">🚗</div><div class="prof-txt"><strong>Veículo</strong><small id="d-vehicle-info">—</small></div></div><span class="chev">›</span></div>
-      <div class="prof-item" onclick="openPanel('panel-notif-driver')"><div class="prof-l"><div class="prof-ic" style="background:var(--purple-bg)">🔔</div><div class="prof-txt"><strong>Notificações</strong><small id="notif-status">Activadas</small></div></div><span class="chev">›</span></div>
-      <div class="prof-item" onclick="openPanel('panel-reports')"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">📊</div><div class="prof-txt"><strong>Relatórios</strong><small>Histórico de receitas</small></div></div><span class="chev">›</span></div>
-      <div class="prof-item" onclick="openPanel('panel-pin-driver')"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">🔒</div><div class="prof-txt"><strong>Alterar PIN</strong><small>Segurança da conta</small></div></div><span class="chev">›</span></div>
+      <div class="prof-item" onclick="openPanel('panel-bank')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--ok-bg)">🏦</div><div class="prof-txt"><strong>Conta bancária</strong><small id="bank-status">Configurar liquidação D+0</small></div></div><span class="chev">›</span></div>
+      <div class="prof-item" onclick="openPanel('panel-vehicle')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--primary-bg);color:var(--primary)"><svg style="width:20px;height:20px"><use href="#i-car"/></svg></div><div class="prof-txt"><strong>Veículo</strong><small id="d-vehicle-info">—</small></div></div><span class="chev">›</span></div>
+      <div class="prof-item" onclick="openPanel('panel-notif-driver')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--purple-bg)">🔔</div><div class="prof-txt"><strong>Notificações</strong><small id="notif-status">Activadas</small></div></div><span class="chev">›</span></div>
+      <div class="prof-item" onclick="openPanel('panel-reports')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">📊</div><div class="prof-txt"><strong>Relatórios</strong><small>Histórico de receitas</small></div></div><span class="chev">›</span></div>
+      <div class="prof-item" onclick="openPanel('panel-pin-driver')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">🔒</div><div class="prof-txt"><strong>Alterar PIN</strong><small>Segurança da conta</small></div></div><span class="chev">›</span></div>
       <button class="btn-logout" onclick="doLogout('driver')">Terminar sessão</button>
     </div>
   </div>
 
-  <div class="bnav">
-    <button class="nb active" id="dn-home" onclick="dGoTab('home')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      <span>Início</span>
-    </button>
-    <button class="nb" id="dn-qr" onclick="dGoTab('qr')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="4" height="4"/></svg>
-      <span>QR Code</span>
-    </button>
-    <button class="nb" id="dn-profile" onclick="dGoTab('profile')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      <span>Perfil</span>
-    </button>
-  </div>
+  <nav class="bnav" aria-label="Navegação">
+    <button class="nb active" id="dn-home" onclick="dGoTab('home')"><svg><use href="#i-home"/></svg><span>Início</span></button>
+    <button class="nb" id="dn-qr" onclick="dGoTab('qr')"><svg><use href="#i-qr"/></svg><span>Cobrar</span></button>
+    <button class="nb" id="dn-profile" onclick="dGoTab('profile')"><svg><use href="#i-user"/></svg><span>Perfil</span></button>
+  </nav>
 </div>
 
 <!-- ══ PASSENGER APP ══ -->
 <div id="screen-passenger" class="screen">
   <div id="ptab-pay" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
-    <div class="pass-hdr">
-      <div class="hdr-top">
-        <div class="greet"><small>Passageiro</small><strong id="p-uname">Passageiro</strong></div>
-        <div class="pass-av" id="p-uav">P</div>
+    <div class="pass-content" style="padding-left:0;padding-right:0;">
+      <div class="hero">
+        <div class="hero-top">
+          <div class="brand"><div class="brand-mark">Y+</div><div><div class="brand-name">YelaPay+</div><div class="hero-sub" style="margin-top:0;">Olá, <span id="p-uname">Passageiro</span></div></div></div>
+          <button class="icon-btn" onclick="openPanel('panel-notif-passenger')" aria-label="Notificações"><svg><use href="#i-bell"/></svg></button>
+        </div>
+        <div class="hero-lbl">Saldo da carteira</div>
+        <div class="hero-amt" id="p-balance" aria-live="polite">—<small>Kz</small></div>
+        <div class="hero-actions">
+          <button class="hero-btn solid" onclick="topUpInfo()">+ Carregar</button>
+          <button class="hero-btn" onclick="refreshPassenger(this)">Actualizar</button>
+        </div>
       </div>
-      <span class="pass-pill" id="p-balance" onclick="loadPassengerData()">💳 Saldo: — AKZ</span>
+
+      <div style="padding:0 16px;">
+        <div class="card lift">
+          <!-- PASSO 1: escolher como pagar -->
+          <div id="pay-step-1">
+            <div class="card-hdr"><div class="card-title">Pagar viagem</div><div class="card-aside">Táxi ou moto</div></div>
+            <div class="pay-tiles">
+              <button class="pay-tile main" onclick="startQRScan()"><svg><use href="#i-qr"/></svg>Ler QR</button>
+              <button class="pay-tile" onclick="showManualEntry()"><svg><use href="#i-keys"/></svg>Matrícula</button>
+            </div>
+            <div class="note" id="scan-sub"><svg><use href="#i-nowifi"/></svg><span>No QR o valor vem do motorista — só tens de confirmar. Sem rede, o pagamento fica guardado e é cobrado quando a ligação voltar.</span></div>
+          </div>
+
+          <!-- PASSO 2a: QR lido — confirmar -->
+          <div id="pay-step-qr" style="display:none;">
+            <div class="ok-banner">
+              <span style="font-size:18px;">✅</span>
+              <div><strong id="qr-read-title">QR Code lido com sucesso</strong><small>Dados do motorista carregados</small></div>
+            </div>
+            <div class="confirm-card">
+              <div class="confirm-driver">
+                <div class="confirm-driver-av" id="qr-driver-av">M</div>
+                <div class="confirm-driver-info">
+                  <strong id="qr-driver-name">Motorista</strong>
+                  <div class="confirm-plate" id="qr-driver-plate">—</div>
+                  <small id="qr-driver-type">Táxi · YelaPay+</small>
+                </div>
+              </div>
+              <div class="amount-box">
+                <div>
+                  <div class="lbl">Valor a pagar</div>
+                  <div class="val" id="qr-total">300 Kz</div>
+                  <div class="sub" id="qr-detail-sub">Definido pelo motorista</div>
+                </div>
+                <div class="fixed-tag"><strong>Fixo</strong>motorista</div>
+              </div>
+            </div>
+            <button class="btn-full" onclick="confirmQRPayment()">Confirmar pagamento</button>
+            <button class="btn-cancel" onclick="cancelQRScan()">Cancelar</button>
+          </div>
+
+          <!-- PASSO 2b: matrícula -->
+          <div id="pay-step-manual" style="display:none;">
+            <div class="card-hdr"><div class="card-title">Pagar por matrícula</div></div>
+            <div class="f-group">
+              <label class="f-lbl" for="p-plate-input">Matrícula do veículo</label>
+              <input class="f-inp upper" type="text" id="p-plate-input" placeholder="LDA-00-00-HA" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="f-group">
+              <label class="f-lbl" for="p-val-input">Valor a pagar (Kz)</label>
+              <div class="val-presets">
+                <button class="val-preset" onclick="setPVal(200)" id="pv-200">200</button>
+                <button class="val-preset active" onclick="setPVal(300)" id="pv-300">300</button>
+                <button class="val-preset" onclick="setPVal(350)" id="pv-350">350</button>
+                <button class="val-preset" onclick="setPVal(400)" id="pv-400">400</button>
+                <button class="val-preset" onclick="setPVal(500)" id="pv-500">500</button>
+              </div>
+              <div class="val-custom">
+                <input type="number" id="p-val-input" placeholder="Outro valor" inputmode="numeric" value="300">
+                <span>Kz</span>
+              </div>
+            </div>
+            <button class="btn-full" onclick="confirmPassengerPayment()">Confirmar pagamento</button>
+            <button class="btn-cancel" onclick="cancelManualEntry()">Cancelar</button>
+          </div>
+        </div>
+
+        <div class="sec-hdr"><h2>Últimas viagens</h2><button class="link-btn" onclick="pGoTab('history')">Ver todas</button></div>
+        <div class="txn-box" id="p-txn-list">
+          <div class="empty">Sem viagens ainda.<br>Lê o QR Code do motorista para fazer o primeiro pagamento.</div>
+        </div>
+      </div>
     </div>
+  </div>
+
+  <div id="ptab-history" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+    <div class="page-hdr"><h1>Histórico</h1></div>
     <div class="pass-content">
-
-      <!-- PASSO 1: Escolha do método -->
-      <div id="pay-step-1">
-        <div class="scan-card" style="margin-bottom:12px;">
-          <div class="scan-card-icon">📷</div>
-          <div class="scan-card-title">Ler QR Code do motorista</div>
-          <div class="scan-card-sub" id="scan-sub">Aponta a câmara para o QR Code — os dados do motorista aparecem automaticamente</div>
-          <button class="btn-scan" onclick="startQRScan()">📷 Ler QR Code</button>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;margin:12px 0;">
-          <div style="flex:1;height:1px;background:var(--border);"></div>
-          <span style="font-size:11px;color:var(--text3);">ou</span>
-          <div style="flex:1;height:1px;background:var(--border);"></div>
-        </div>
-        <button class="btn-secondary" onclick="showManualEntry()">⌨️ Introduzir matrícula manualmente</button>
+      <div class="sum-row">
+        <div class="sum"><strong id="hist-total">0 Kz</strong><small>Total gasto</small></div>
+        <div class="sum"><strong id="hist-count">0</strong><small>Viagens</small></div>
+        <div class="sum"><strong id="hist-avg">0 Kz</strong><small>Média</small></div>
       </div>
-
-      <!-- PASSO 2a: QR detectado — confirmar pagamento -->
-      <div id="pay-step-qr" style="display:none;">
-        <div style="background:var(--green-bg);border:1px solid rgba(39,196,154,0.2);border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:10px;margin-bottom:14px;">
-          <span style="font-size:18px;">✅</span>
-          <div>
-            <div style="font-size:12px;font-weight:600;color:var(--green2);" id="qr-read-title">QR Code lido com sucesso</div>
-            <div style="font-size:11px;color:var(--text2);">Dados do motorista carregados automaticamente</div>
-          </div>
-        </div>
-        <!-- Card do motorista detectado -->
-        <div class="confirm-card" style="margin-bottom:12px;">
-          <div class="confirm-driver">
-            <div class="confirm-driver-av" id="qr-driver-av">M</div>
-            <div class="confirm-driver-info">
-              <strong id="qr-driver-name">Motorista</strong>
-              <div class="confirm-plate" id="qr-driver-plate">—</div>
-              <small id="qr-driver-type">Candongueiro · YelaPay+</small>
-            </div>
-          </div>
-          <!-- Valor fixo definido pelo motorista — passageiro não edita -->
-          <div style="background:var(--navy);border-radius:14px;padding:16px 18px;margin-top:4px;">
-            <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Valor a pagar</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div>
-                <div style="font-family:'Syne',sans-serif;font-size:30px;font-weight:800;color:var(--green2);" id="qr-total">300 AKZ</div>
-                <div style="font-size:11px;color:var(--text3);margin-top:2px;" id="qr-detail-sub">Definido pelo motorista</div>
-              </div>
-              <div style="background:var(--green-bg);border-radius:10px;padding:8px 12px;text-align:center;">
-                <div style="font-size:10px;color:var(--green2);font-weight:600;">Fixo</div>
-                <div style="font-size:9px;color:var(--text3);">motorista</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <button class="btn-full" style="background:linear-gradient(135deg,var(--gold),#E8A020);" onclick="confirmQRPayment()">✓ Confirmar pagamento</button>
-        <button class="btn-cancel" onclick="cancelQRScan()">Cancelar · Ler outro QR</button>
-      </div>
-
-      <!-- PASSO 2b: Matrícula manual -->
-      <div id="pay-step-manual" style="display:none;">
-        <div class="f-group">
-          <label class="f-lbl">Matrícula do veículo</label>
-          <input class="f-inp upper" type="text" id="p-plate-input" placeholder="LDA-00-00-HA ou GPL-001-031" autocomplete="off" spellcheck="false">
-        </div>
-        <div class="f-group">
-          <label class="f-lbl">Valor a pagar (AKZ)</label>
-          <div class="val-presets" style="margin-bottom:10px;">
-            <button class="val-preset" onclick="setPVal(200)">200</button>
-            <button class="val-preset active" onclick="setPVal(300)" id="pv-300">300</button>
-            <button class="val-preset" onclick="setPVal(350)">350</button>
-            <button class="val-preset" onclick="setPVal(400)">400</button>
-            <button class="val-preset" onclick="setPVal(500)">500</button>
-          </div>
-          <div class="val-custom">
-            <input type="number" id="p-val-input" placeholder="Outro valor" inputmode="numeric" value="300">
-            <span>AKZ</span>
-          </div>
-        </div>
-        <button class="btn-full" style="background:linear-gradient(135deg,var(--gold),#E8A020);" onclick="confirmPassengerPayment()">✓ Confirmar pagamento</button>
-        <button class="btn-cancel" onclick="cancelManualEntry()">Cancelar</button>
-      </div>
-
-      <!-- Histórico do passageiro -->
-      <div class="sec-title" style="margin-top:20px;">Histórico de viagens</div>
-      <div class="txn-box" id="p-txn-list">
-        <div class="empty">Sem viagens ainda.<br>Lê o QR Code do motorista<br>para fazer o primeiro pagamento.</div>
+      <div class="sec-title">Todas as viagens</div>
+      <div class="txn-box" id="hist-list">
+        <div class="empty">Sem viagens ainda.</div>
       </div>
     </div>
   </div>
@@ -928,36 +756,31 @@ body{font-family:'DM Sans',sans-serif;color:var(--text);font-size:14px;line-heig
       <div class="pass-prof-av" id="p-pav">P</div>
       <div class="prof-name" id="p-pname">Passageiro</div>
       <div class="prof-phone" id="p-pphone">—</div>
-      <span class="pass-role-pill">👤 Passageiro</span>
+      <span class="pass-role-pill">Passageiro</span>
     </div>
     <div class="prof-scroll">
-      <div class="prof-item" onclick="openPanel('panel-personal-info')"><div class="prof-l"><div class="prof-ic" style="background:var(--gold-bg)">👤</div><div class="prof-txt"><strong>Informação pessoal</strong><small>Nome e telefone</small></div></div><span class="chev">›</span></div>
-      <div class="prof-item" onclick="openPanel('panel-payment-method')"><div class="prof-l"><div class="prof-ic" style="background:var(--green-bg)">💳</div><div class="prof-txt"><strong>Método de pagamento</strong><small>Conta bancária para débito</small></div></div><span class="chev">›</span></div>
-      <div class="prof-item" onclick="openPanel('panel-notif-passenger')"><div class="prof-l"><div class="prof-ic" style="background:var(--purple-bg)">🔔</div><div class="prof-txt"><strong>Notificações</strong><small>Recibos automáticos</small></div></div><span class="chev">›</span></div>
-      <div class="prof-item" onclick="openPanel('panel-history')"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">📊</div><div class="prof-txt"><strong>Histórico completo</strong><small>Todas as viagens</small></div></div><span class="chev">›</span></div>
-      <div class="prof-item" onclick="openPanel('panel-pin-passenger')"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">🔒</div><div class="prof-txt"><strong>Alterar PIN</strong><small>Segurança</small></div></div><span class="chev">›</span></div>
-      <button class="btn-logout" style="background:rgba(201,168,76,0.1);border-color:rgba(201,168,76,0.2);color:var(--gold);" onclick="doLogout('passenger')">Terminar sessão</button>
+      <div class="prof-item" onclick="openPanel('panel-personal-info')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--primary-bg);color:var(--primary)"><svg style="width:20px;height:20px"><use href="#i-user"/></svg></div><div class="prof-txt"><strong>Informação pessoal</strong><small>Nome e telefone</small></div></div><span class="chev">›</span></div>
+      <div class="prof-item" onclick="openPanel('panel-payment-method')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--ok-bg)">💳</div><div class="prof-txt"><strong>Método de pagamento</strong><small>Conta bancária para débito</small></div></div><span class="chev">›</span></div>
+      <div class="prof-item" onclick="openPanel('panel-notif-passenger')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--purple-bg)">🔔</div><div class="prof-txt"><strong>Notificações</strong><small>Recibos automáticos</small></div></div><span class="chev">›</span></div>
+      <div class="prof-item" onclick="pGoTab('history')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">📊</div><div class="prof-txt"><strong>Histórico completo</strong><small>Todas as viagens</small></div></div><span class="chev">›</span></div>
+      <div class="prof-item" onclick="openPanel('panel-pin-passenger')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">🔒</div><div class="prof-txt"><strong>Alterar PIN</strong><small>Segurança</small></div></div><span class="chev">›</span></div>
+      <button class="btn-logout" onclick="doLogout('passenger')">Terminar sessão</button>
     </div>
   </div>
 
-  <div class="bnav gold">
-    <button class="nb gold-active active" id="pn-pay" onclick="pGoTab('pay')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-      <span>Pagar</span>
-    </button>
-    <button class="nb gold-active" id="pn-profile" onclick="pGoTab('profile')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      <span>Perfil</span>
-    </button>
-  </div>
+  <nav class="bnav" aria-label="Navegação">
+    <button class="nb active" id="pn-pay" onclick="pGoTab('pay')"><svg><use href="#i-home"/></svg><span>Início</span></button>
+    <button class="nb" id="pn-history" onclick="pGoTab('history')"><svg><use href="#i-clock"/></svg><span>Histórico</span></button>
+    <button class="nb" id="pn-profile" onclick="pGoTab('profile')"><svg><use href="#i-user"/></svg><span>Perfil</span></button>
+  </nav>
 </div>
 
-<!-- PAYMENT MODAL (driver) -->
+<!-- COBRANÇA (motorista) -->
 <div class="modal-overlay" id="pay-modal" onclick="if(event.target===this)closePayModal()">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pay-modal-title">
     <div class="modal-handle"></div>
-    <div class="modal-title">Receber pagamento</div>
-    <div class="modal-sub">Define passageiros e valor por pessoa</div>
+    <div class="modal-title" id="pay-modal-title">Nova cobrança</div>
+    <div class="modal-sub">Define os passageiros e o valor por pessoa</div>
     <div class="pax-section">
       <span class="pax-label">Número de passageiros</span>
       <div class="pax-row">
@@ -969,47 +792,47 @@ body{font-family:'DM Sans',sans-serif;color:var(--text);font-size:14px;line-heig
       </div>
     </div>
     <div class="val-section">
-      <span class="pax-label">Valor por passageiro (AKZ)</span>
+      <span class="pax-label">Valor por passageiro (Kz)</span>
       <div class="val-presets">
-        <button class="val-preset" onclick="setVal(200)">200</button>
-        <button class="val-preset" onclick="setVal(250)">250</button>
+        <button class="val-preset" onclick="setVal(200)" id="v-200">200</button>
+        <button class="val-preset" onclick="setVal(250)" id="v-250">250</button>
         <button class="val-preset active" onclick="setVal(300)" id="v-300">300</button>
-        <button class="val-preset" onclick="setVal(350)">350</button>
-        <button class="val-preset" onclick="setVal(400)">400</button>
-        <button class="val-preset" onclick="setVal(500)">500</button>
+        <button class="val-preset" onclick="setVal(350)" id="v-350">350</button>
+        <button class="val-preset" onclick="setVal(400)" id="v-400">400</button>
+        <button class="val-preset" onclick="setVal(500)" id="v-500">500</button>
       </div>
       <div class="val-custom">
         <input type="number" id="val-input" placeholder="Outro valor" inputmode="numeric" oninput="onCustomVal()">
-        <span>AKZ / pessoa</span>
+        <span>Kz / pessoa</span>
       </div>
     </div>
     <div class="pay-summary">
       <div class="pay-summary-row"><span>Passageiros</span><span id="sum-pax">1 passageiro</span></div>
-      <div class="pay-summary-row"><span>Valor por pessoa</span><span id="sum-val">300 AKZ</span></div>
-      <div class="pay-summary-row total"><span>Total a receber</span><span id="sum-total">300 AKZ</span></div>
+      <div class="pay-summary-row"><span>Valor por pessoa</span><span id="sum-val">300 Kz</span></div>
+      <div class="pay-summary-row total"><span>Total a receber</span><span id="sum-total">300 Kz</span></div>
     </div>
-    <button class="btn-confirm" onclick="confirmDriverPayment()">✓ Confirmar pagamento</button>
+    <button class="btn-confirm" onclick="confirmDriverPayment()">Gerar QR de cobrança</button>
     <button class="btn-cancel" onclick="closePayModal()">Cancelar</button>
   </div>
 </div>
 
-<!-- SUCCESS -->
-<div class="success-overlay" id="success-overlay">
-  <div class="success-circle">✓</div>
+<!-- SUCESSO -->
+<div class="success-overlay" id="success-overlay" role="dialog" aria-modal="true" aria-labelledby="suc-title">
+  <div class="success-circle" id="suc-circle">✓</div>
   <div class="success-title" id="suc-title">Pagamento confirmado!</div>
-  <div class="success-amt" id="suc-amt">0 AKZ</div>
+  <div class="success-amt" id="suc-amt">0 Kz</div>
   <div class="success-ref" id="suc-ref">YP-2026-00000001</div>
   <div class="success-detail">
     <div class="sd-row"><span id="suc-row1-lbl">Passageiros</span><span id="suc-row1-val">1</span></div>
-    <div class="sd-row"><span id="suc-row2-lbl">Valor/pessoa</span><span id="suc-row2-val">300 AKZ</span></div>
+    <div class="sd-row"><span id="suc-row2-lbl">Valor/pessoa</span><span id="suc-row2-val">300 Kz</span></div>
     <div class="sd-row"><span>Matrícula</span><span id="suc-plate">—</span></div>
-    <div class="sd-row"><span>Estado</span><span id="suc-status" style="color:var(--green2)">Pago · carteira</span></div>
+    <div class="sd-row"><span>Estado</span><span id="suc-status" style="color:var(--ok)">Pago · carteira</span></div>
   </div>
-  <button class="btn-full" style="width:100%;max-width:320px;" onclick="closeSuccess()">Continuar</button>
+  <button class="btn-full" style="width:100%;max-width:340px;" onclick="closeSuccess()">Continuar</button>
 </div>
 
 <!-- TOAST -->
-<div class="toast" id="toast">
+<div class="toast" id="toast" role="status" aria-live="polite">
   <div class="t-ic">💸</div>
   <div class="t-txt"><strong id="tt">Pagamento!</strong><small id="tb">Confirmado</small></div>
 </div>
@@ -1039,17 +862,17 @@ const API=(function(){try{return localStorage.getItem('yp_api');}catch(e){return
 const DEMO=API==='demo';
 
 const VEHICLE_TYPES={
-  candongueiro:{label:'Candongueiro',icon:'🚐',capacity:15},
-  taxi:{label:'Táxi',icon:'🚗',capacity:4},
-  kupapata:{label:'Kupapata',icon:'🏍️',capacity:1},
+  taxi:{label:'Táxi',tag:'TÁXI',capacity:4},
+  moto:{label:'Moto',tag:'MOTO',capacity:1},
 };
+const LEGACY_TYPES={candongueiro:'taxi',kupapata:'moto'}; // nomes antigos guardados no telemóvel
 
 let session=null;          // {token, user, vehicle}
 let wallet=null;           // {id, balance}
 let dTxns=[];              // pagamentos recebidos (motorista)
 let pTxns=[];              // pagamentos feitos (passageiro)
 let selPax=1,selVal=300,selPVal=300;
-let vehicleType='candongueiro';
+let vehicleType='taxi';
 
 // ── STORAGE ──
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
@@ -1080,9 +903,10 @@ function uiAlert(msg){return uiDialog(String(msg),false);}
 function uiConfirm(msg){return uiDialog(String(msg),true);}
 // Escapar tudo o que vem da API antes de ir para innerHTML (nomes e matrículas são escritos por outros utilizadores)
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function akz(n){return Number(n||0).toLocaleString('pt-PT',{maximumFractionDigits:2})+' AKZ';}
+function akzNum(n){return Number(n||0).toLocaleString('pt-PT',{maximumFractionDigits:2});}
+function akz(n){return akzNum(n)+' Kz';}
 function initials(name){return String(name||'?').trim().split(/\s+/).map(n=>n[0]).join('').slice(0,2).toUpperCase();}
-function vtype(t){return VEHICLE_TYPES[t]||VEHICLE_TYPES.candongueiro;}
+function vtype(t){return VEHICLE_TYPES[LEGACY_TYPES[t]||t]||VEHICLE_TYPES.taxi;}
 function genRef(){
   const rnd=(window.crypto&&crypto.getRandomValues)?Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>b.toString(16).padStart(2,'0')).join(''):Math.random().toString(16).slice(2,10);
   return 'YP-'+new Date().getFullYear()+'-'+Date.now().toString(36).toUpperCase()+'-'+rnd.toUpperCase();
@@ -1200,7 +1024,7 @@ async function refreshMe(){
 }
 
 function showDemoInfo(){
-  uiAlert('Modo demonstração\n\nOs dados ficam só neste telemóvel e o dinheiro é fictício. Novos passageiros recebem 5 000 AKZ de saldo demo.\n\nContas de teste:\n• '+window.YelaDemoApi.accounts.join('\n• ')+'\n\nPara usar o servidor real abre a app com ?demo=0');
+  uiAlert('Modo demonstração\n\nOs dados ficam só neste telemóvel e o dinheiro é fictício. Novos passageiros recebem 5 000 Kz de saldo demo.\n\nContas de teste:\n• '+window.YelaDemoApi.accounts.join('\n• ')+'\n\nPara usar o servidor real abre a app com ?demo=0');
 }
 
 function setupPinInputs(prefix,count){
@@ -1208,20 +1032,40 @@ function setupPinInputs(prefix,count){
   inputs.forEach((inp,i)=>{
     if(!inp||inp.dataset.pinReady)return;
     inp.dataset.pinReady='1';
-    inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,1);if(inp.value&&i<inputs.length-1)inputs[i+1]?.focus();});
+    inp.addEventListener('input',()=>{
+      const digits=inp.value.replace(/\D/g,'');
+      if(digits.length>1){ // colar ou preenchimento automático: distribuir pelas caixas
+        digits.slice(0,inputs.length-i).split('').forEach((d,k)=>{inputs[i+k].value=d;inputs[i+k].classList.add('filled');});
+        inputs[Math.min(i+digits.length,inputs.length-1)]?.focus();
+      }else{
+        inp.value=digits;
+        if(inp.value&&i<inputs.length-1)inputs[i+1]?.focus();
+      }
+      inp.classList.toggle('filled',!!inp.value);
+      inp.parentElement?.classList.remove('pin-error');
+    });
     inp.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!inp.value&&i>0)inputs[i-1]?.focus();});
   });
 }
+// O PIN tem sempre 6 dígitos: as 6 caixas têm de estar preenchidas.
+const PIN_LEN=6;
 function getPin(prefix,count){
-  const digits=Array.from({length:count},(_,i)=>document.getElementById(prefix+(i+1))?.value||'');
-  while(digits.length>4&&digits[digits.length-1]==='')digits.pop();
-  return digits.join('');
+  return Array.from({length:count},(_,i)=>document.getElementById(prefix+(i+1))?.value||'').join('');
+}
+// Valida e, se faltar algum dígito, marca a fila a vermelho e foca a primeira caixa vazia.
+function requirePin(prefix,msg){
+  const pin=getPin(prefix,PIN_LEN);
+  if(validPin(pin))return pin;
+  const boxes=Array.from({length:PIN_LEN},(_,i)=>document.getElementById(prefix+(i+1)));
+  boxes[0]?.parentElement?.classList.add('pin-error');
+  uiAlert(msg||'O PIN tem de ter 6 dígitos. Preenche todas as caixas.').then(()=>boxes.find(b=>b&&!b.value)?.focus());
+  return null;
 }
 function getPinById(prefix,count){return getPin(prefix,count);}
 function clearPin(prefix,count){
-  Array.from({length:count},(_,i)=>{const el=document.getElementById(prefix+(i+1));if(el)el.value='';});
+  Array.from({length:count},(_,i)=>{const el=document.getElementById(prefix+(i+1));if(el){el.value='';el.classList.remove('filled');}});
 }
-function validPin(p){return /^\d{4,6}$/.test(p);}
+function validPin(p){return /^\d{6}$/.test(p);}
 
 // ── NAVEGAÇÃO ──
 function showScreen(id){
@@ -1237,7 +1081,7 @@ function showPassengerRegister(){showScreen('screen-passenger-register');}
 function setVehicleType(type){
   vehicleType=type;
   Object.keys(VEHICLE_TYPES).forEach(t=>document.getElementById('type-'+t)?.classList.toggle('active',t===type));
-  setText('plate-hint',type==='kupapata'?'Introduz a matrícula conforme aparece na moto':'Formato: LDA-00-00-HA ou LD-00-00-HA');
+  setText('plate-hint',type==='moto'?'Introduz a matrícula conforme aparece na moto':'Formato: LDA-00-00-HA ou LD-00-00-HA');
 }
 
 // ── AUTENTICAÇÃO ──
@@ -1254,11 +1098,11 @@ async function driverRegister(){
   const plate=document.getElementById('r-plate').value.trim().toUpperCase();
   const name=document.getElementById('r-name').value.trim();
   const phone=normPhone(document.getElementById('r-phone').value);
-  const pin=getPin('rp',6);
+  const pin=getPin('rp',PIN_LEN);
   if(!plate){uiAlert('Introduz a matrícula do veículo');return;}
   if(!name){uiAlert('Introduz o teu nome completo');return;}
   if(!validPhone(phone)){uiAlert('Introduz um número de telefone válido (ex.: 923 456 789)');return;}
-  if(!validPin(pin)){uiAlert('O PIN deve ter entre 4 e 6 dígitos');return;}
+  if(!validPin(pin)){requirePin('rp');return;}
 
   await once(btn,async()=>{
     let r;
@@ -1280,9 +1124,9 @@ async function driverRegister(){
 async function driverLogin(){
   const btn=event?.currentTarget;
   const phone=normPhone(document.getElementById('d-phone').value);
-  const pin=getPin('dp',6);
+  const pin=getPin('dp',PIN_LEN);
   if(!validPhone(phone)){uiAlert('Introduz o teu número de telefone');return;}
-  if(!validPin(pin)){uiAlert('Introduz o PIN (4 a 6 dígitos)');return;}
+  if(!validPin(pin)){requirePin('dp');return;}
   await once(btn,async()=>{
     let r;
     try{r=await api('/auth/login',{method:'POST',body:{phone,pin}});}
@@ -1300,10 +1144,10 @@ async function passengerRegister(){
   const btn=event?.currentTarget;
   const name=document.getElementById('pr-name').value.trim();
   const phone=normPhone(document.getElementById('pr-phone').value);
-  const pin=getPin('prp',6);
+  const pin=getPin('prp',PIN_LEN);
   if(!name){uiAlert('Introduz o teu nome completo');return;}
   if(!validPhone(phone)){uiAlert('Introduz um número de telefone válido (ex.: 923 456 789)');return;}
-  if(!validPin(pin)){uiAlert('O PIN deve ter entre 4 e 6 dígitos');return;}
+  if(!validPin(pin)){requirePin('prp');return;}
   await once(btn,async()=>{
     let r;
     try{r=await api('/auth/register',{method:'POST',body:{phone,name,pin,role:'passenger'}});}
@@ -1318,9 +1162,9 @@ async function passengerRegister(){
 async function passengerLogin(){
   const btn=event?.currentTarget;
   const phone=normPhone(document.getElementById('p-phone').value);
-  const pin=getPin('pp',6);
+  const pin=getPin('pp',PIN_LEN);
   if(!validPhone(phone)){uiAlert('Introduz o teu número de telefone');return;}
-  if(!validPin(pin)){uiAlert('Introduz o PIN (4 a 6 dígitos)');return;}
+  if(!validPin(pin)){requirePin('pp');return;}
   await once(btn,async()=>{
     let r;
     try{r=await api('/auth/login',{method:'POST',body:{phone,pin}});}
@@ -1396,12 +1240,12 @@ function renderDriverHome(){
   setText('d-balance','Saldo na carteira: '+(wallet?akz(wallet.balance):'—'));
   const box=document.getElementById('d-txn-list');
   if(!box)return;
-  if(dTxns.length===0){box.innerHTML='<div class="empty">Sem transacções ainda.<br>Vai ao separador <strong style="color:var(--green2)">QR Code</strong><br>para receber o primeiro pagamento.</div>';return;}
-  box.innerHTML=dTxns.slice(0,10).map(t=>{
+  if(dTxns.length===0){box.innerHTML='<div class="empty">Sem pagamentos ainda.<br>Toca em <strong>Nova cobrança</strong> para receber o primeiro.</div>';return;}
+  box.innerHTML=dTxns.slice(0,5).map(t=>{
     const d=new Date(t.created_at);
-    const tm=isToday(t.created_at)?d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('pt-PT');
+    const tm=isToday(t.created_at)?'Hoje, '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('pt-PT');
     const pax=t.pax||1;
-    return`<div class="txn"><div class="txn-ic">💸</div><div class="txn-info"><div class="txn-name">${pax} passageiro${pax!==1?'s':''} · ${esc(akz(t.val_per_pax||t.amount))}/pessoa</div><div class="txn-time">${esc(tm)} · ${t.channel==='qr'?'QR Code':'Matrícula'}</div></div><div class="txn-amt">+${esc(akz(t.amount))}</div></div>`;
+    return`<div class="txn"><div class="txn-ic tag-in">${t.channel==='qr'?'QR':'MAT.'}</div><div class="txn-info"><div class="txn-name">${pax} passageiro${pax!==1?'s':''} · ${esc(akz(t.val_per_pax||t.amount))}/pessoa</div><div class="txn-time">${esc(tm)} · ${t.channel==='qr'?'QR Code':'Matrícula'}</div></div><div class="txn-amt">+${esc(akz(t.amount))}</div></div>`;
   }).join('');
 }
 
@@ -1467,6 +1311,7 @@ function confirmDriverPayment(){
   setText('qr-charge-ref',ref);
   drawQR('qr-charged',180,((session.user.id||1)*13+total*7)%997+7);
   document.getElementById('qr-state-idle').style.display='none';
+  document.getElementById('qr-perm').style.display='none';
   document.getElementById('qr-state-charged').style.display='block';
   document.getElementById('qr-state-confirmed').style.display='none';
 
@@ -1513,6 +1358,7 @@ function cancelCharge(){
   newCharge();
 }
 function newCharge(){
+  document.getElementById('qr-perm').style.display='';
   document.getElementById('qr-state-idle').style.display='block';
   document.getElementById('qr-state-charged').style.display='none';
   document.getElementById('qr-state-confirmed').style.display='none';
@@ -1524,7 +1370,7 @@ function enterPassengerApp(){
   pGoTab('pay');
   const name=session.user.name||'Passageiro';
   setText('p-uname',name.split(' ')[0]);
-  setText('p-uav',initials(name));setText('p-pav',initials(name));
+  setText('p-pav',initials(name));
   setText('p-pname',name);
   setText('p-pphone',session.user.phone||'—');
   renderPassengerBalance();
@@ -1533,8 +1379,10 @@ function enterPassengerApp(){
 }
 
 function renderPassengerBalance(){
-  setText('p-balance','💳 Saldo: '+(wallet?akz(wallet.balance):'— AKZ'));
+  const el=document.getElementById('p-balance');
+  if(el)el.innerHTML=(wallet?esc(akzNum(wallet.balance)):'—')+'<small>Kz</small>';
   setText('pi-balance',wallet?akz(wallet.balance):'—');
+  setText('pm-balance',wallet?akz(wallet.balance):'—');
 }
 
 async function loadPassengerData(){
@@ -1546,6 +1394,27 @@ async function loadPassengerData(){
   }catch(e){}
   renderPassengerBalance();
   await renderPassengerHistory();
+  if(document.getElementById('ptab-history')?.style.display==='flex')await loadHistoryPanel();
+}
+
+// Carregar saldo pela app ainda não existe (no servidor só o administrador carrega).
+function topUpInfo(){
+  uiAlert('Carregar saldo pela app estará disponível em breve.'+(DEMO?'\n\nNo modo demonstração, novos passageiros já recebem 5 000 Kz.':''));
+}
+async function refreshPassenger(btn){
+  await once(btn,async()=>{await loadPassengerData();showToast('Saldo actualizado',wallet?akz(wallet.balance):'Sem ligação ao servidor');});
+}
+
+// Uma linha de viagem (início e histórico do passageiro).
+function tripRow(t){
+  const d=new Date(t.created_at);
+  const hm=d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
+  const when=(isToday(t.created_at)?'Hoje':d.toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'}))+', '+hm;
+  const pending=t.status==='pending';
+  const tag=pending?'<div class="pass-txn-ic tag-pend">⏳</div>':`<div class="pass-txn-ic">${t.channel==='qr'?'QR':'MAT.'}</div>`;
+  const title=t.driver_name?esc(t.driver_name):'Viagem';
+  const sub=esc(when)+' · '+esc(t.driver_plate)+(pending?' · pendente':'');
+  return`<div class="pass-txn${pending?' txn-pending':''}">${tag}<div class="pass-txn-info"><div class="pass-txn-name">${title}</div><div class="pass-txn-sub">${sub}</div></div><div class="pass-txn-amt">−${esc(akz(t.amount))}</div></div>`;
 }
 
 // ── LER QR (simulado em demo; câmara real ainda por fazer) ──
@@ -1620,7 +1489,7 @@ async function payDriver({plate,amount,pax,valPerPax,channel,driverName}){
     await saveOfflineTxn(body);
     updateSyncBadge();
     resetPayForms();
-    showSuccess('Pagamento pendente',amount,body.reference,'Veículo',plate,'Canal',channel==='qr'?'QR Code':'Matrícula manual',plate,
+    showSuccess('Pagamento pendente',amount,body.reference,'Passageiros',String(pax),'Canal',channel==='qr'?'QR Code':'Matrícula',plate,
       '⏳ Pendente · sem internet');
     showToast('📵 Sem internet','O pagamento será cobrado quando voltar a ligação. Mostra ao motorista que está pendente.');
     renderPassengerHistory();
@@ -1634,7 +1503,7 @@ async function payDriver({plate,amount,pax,valPerPax,channel,driverName}){
   const t=r.data;
   showSuccess('Pagamento efectuado!',t.amount,t.reference,
     driverName?'Motorista':'Passageiros',driverName||String(t.pax||1),
-    'Veículo',t.driver_plate,t.driver_plate,'Pago · carteira');
+    'Canal',t.channel==='qr'?'QR Code':'Matrícula',t.driver_plate,'Pago · carteira');
   showToast('✅ Viagem paga!',akz(t.amount)+' · '+t.driver_plate);
   loadPassengerData();
 }
@@ -1657,15 +1526,8 @@ async function renderPassengerHistory(){
   const box=document.getElementById('p-txn-list');
   if(!box||!session)return;
   const rows=await passengerRows();
-  if(rows.length===0){box.innerHTML='<div class="empty">Sem viagens ainda.<br>Faz o teu primeiro pagamento acima.</div>';return;}
-  box.innerHTML=rows.slice(0,10).map(t=>{
-    const d=new Date(t.created_at);
-    const tm=isToday(t.created_at)?d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('pt-PT');
-    const channel=t.channel==='qr'?'QR Code':'Matrícula manual';
-    const icon=t.status==='pending'?'⏳':(t.channel==='qr'?'📷':'⌨️');
-    const st=t.status==='pending'?' · pendente':'';
-    return`<div class="pass-txn${t.status==='pending'?' txn-pending':''}"><div class="pass-txn-ic">${icon}</div><div class="pass-txn-info"><div class="pass-txn-name">Viagem · ${esc(t.driver_plate)}${t.driver_name?' · '+esc(t.driver_name):''}</div><div class="pass-txn-sub">${esc(tm)} · ${channel}${st}</div></div><div class="pass-txn-amt">-${esc(akz(t.amount))}</div></div>`;
-  }).join('');
+  if(rows.length===0){box.innerHTML='<div class="empty">Sem viagens ainda.<br>Lê o QR Code do motorista para fazer o primeiro pagamento.</div>';return;}
+  box.innerHTML=rows.slice(0,5).map(t=>tripRow(t)).join('');
 }
 
 // ── SUCESSO ──
@@ -1678,7 +1540,10 @@ function showSuccess(title,amt,ref,r1l,r1v,r2l,r2v,plate,status){
   setText('suc-plate',plate);
   setText('suc-status',status||'Pago · carteira');
   const st=document.getElementById('suc-status');
-  if(st)st.style.color=(status||'').includes('Pendente')?'var(--gold)':'var(--green2)';
+  const pend=(status||'').includes('Pendente');
+  if(st)st.style.color=pend?'var(--warn)':'var(--ok)';
+  const circle=document.getElementById('suc-circle');
+  if(circle){circle.textContent=pend?'⏳':'✓';circle.classList.toggle('pending',pend);}
   document.getElementById('success-overlay').classList.add('show');
 }
 function closeSuccess(){
@@ -1699,12 +1564,13 @@ function dGoTab(tab){
   if(tab==='home'&&session)loadDriverData();
 }
 function pGoTab(tab){
-  ['pay','profile'].forEach(t=>{
+  ['pay','history','profile'].forEach(t=>{
     const el=document.getElementById('ptab-'+t);
     const btn=document.getElementById('pn-'+t);
     if(el)el.style.display=t===tab?'flex':'none';
     if(btn)btn.classList.toggle('active',t===tab);
   });
+  if(tab==='history'&&session)loadHistoryPanel();
 }
 
 // ── LOGOUT ──
@@ -1732,7 +1598,6 @@ function openPanel(id){
   if(id==='panel-bank')loadBankPanel();
   if(id==='panel-vehicle')loadVehiclePanel();
   if(id==='panel-reports')loadReportsPanel();
-  if(id==='panel-history')loadHistoryPanel();
   if(id==='panel-personal-info')loadPersonalInfo();
   if(id==='panel-notif-driver')setText('notif-phone-driver',session?.user?.phone||'—');
   setupPinInputs('old-pin-',6);setupPinInputs('new-pin-',6);setupPinInputs('conf-pin-',6);
@@ -1783,7 +1648,7 @@ function loadBankPanel(){
       <div class="info-row"><span>Banco</span><span>${esc(saved.bank||'—')}</span></div>
       <div class="info-row"><span>IBAN</span><span>${esc((saved.iban||'').slice(0,12))}••••</span></div>
       <div class="info-row"><span>Titular</span><span>${esc(saved.holder||'—')}</span></div>
-      <div class="info-row"><span>Estado</span><span style="color:var(--gold)">Por verificar</span></div>`;
+      <div class="info-row"><span>Estado</span><span style="color:var(--warn)">Por verificar</span></div>`;
   }
 }
 function saveBankAccount(){
@@ -1809,14 +1674,14 @@ function savePaymentMethod(){
 }
 
 // ── VEÍCULO ──
-let vehType='candongueiro';
+let vehType='taxi';
 function loadVehiclePanel(){
   setText('vehicle-error','');
   const v=session?.vehicle;
   const plateEl=document.getElementById('veh-plate');
   plateEl.value=v?.plate||'';
   plateEl.disabled=!!v; // a matrícula só se define uma vez
-  setVehType(v?.type||'candongueiro');
+  setVehType(LEGACY_TYPES[v?.type]||v?.type||'taxi');
   const extra=ld(bankKey('yp_vehicle_extra'));
   document.getElementById('veh-color').value=extra?.color||'';
   document.getElementById('veh-route').value=extra?.route||'';
@@ -1860,8 +1725,9 @@ async function changePin(role){
   const ok=document.getElementById(`pin-${role}-success`);
   const bad=document.getElementById(`pin-${role}-error`);
   ok.classList.remove('show');bad.classList.remove('show');
-  if(!validPin(oldPin)){uiAlert('Introduz o PIN actual');return;}
-  if(!validPin(newPin)){uiAlert('O novo PIN deve ter entre 4 e 6 dígitos');return;}
+  if(!validPin(oldPin)){requirePin(p+'old-pin-','Introduz os 6 dígitos do PIN actual.');return;}
+  if(!validPin(newPin)){requirePin(p+'new-pin-','O novo PIN tem de ter 6 dígitos. Preenche todas as caixas.');return;}
+  if(!validPin(confPin)){requirePin(p+'conf-pin-','Confirma o novo PIN com os 6 dígitos.');return;}
   if(newPin!==confPin){bad.classList.add('show');return;}
   await once(btn,async()=>{
     let r;
@@ -1885,7 +1751,7 @@ function loadReportsPanel(){
   const list=document.getElementById('rep-list');
   if(!list)return;
   if(dTxns.length===0){
-    list.innerHTML='<div class="empty" style="color:var(--text2);font-size:13px;text-align:center;padding:20px;">Sem transacções ainda.</div>';
+    list.innerHTML='<div class="empty">Sem pagamentos ainda.</div>';
     return;
   }
   list.innerHTML=dTxns.map(t=>{
@@ -1893,7 +1759,7 @@ function loadReportsPanel(){
     const dt=d.toLocaleDateString('pt-PT')+' '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
     const pax=t.pax||1;
     return`<div class="report-card">
-      <div class="report-ic">💸</div>
+      <div class="report-ic tag-in">${t.channel==='qr'?'QR':'MAT.'}</div>
       <div class="report-info">
         <div class="report-name">${pax} passageiro${pax!==1?'s':''} · ${esc(akz(t.val_per_pax||t.amount))}/pessoa</div>
         <div class="report-sub">${esc(dt)} · comissão ${esc(akz(t.commission))}</div>
@@ -1903,7 +1769,7 @@ function loadReportsPanel(){
   }).join('');
 }
 
-// ── HISTÓRICO (passageiro) ──
+// ── HISTÓRICO (passageiro, separador) ──
 async function loadHistoryPanel(){
   const rows=await passengerRows();
   const paid=rows.filter(t=>t.status==='completed');
@@ -1913,23 +1779,8 @@ async function loadHistoryPanel(){
   setText('hist-avg',akz(paid.length?Math.round(total/paid.length):0));
   const list=document.getElementById('hist-list');
   if(!list)return;
-  if(rows.length===0){
-    list.innerHTML='<div class="empty" style="color:var(--text2);font-size:13px;text-align:center;padding:20px;">Sem viagens ainda.</div>';
-    return;
-  }
-  list.innerHTML=rows.map(t=>{
-    const d=new Date(t.created_at);
-    const dt=d.toLocaleDateString('pt-PT')+' '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
-    const icon=t.status==='pending'?'⏳':(t.channel==='qr'?'📷':'⌨️');
-    return`<div class="report-card">
-      <div class="report-ic">${icon}</div>
-      <div class="report-info">
-        <div class="report-name">Viagem · ${esc(t.driver_plate)}${t.driver_name?' · '+esc(t.driver_name):''}</div>
-        <div class="report-sub">${esc(dt)} · ${t.channel==='qr'?'QR Code':'Matrícula manual'}${t.status==='pending'?' · pendente':''}</div>
-      </div>
-      <div class="report-amt" style="color:var(--red)">-${esc(akz(t.amount))}</div>
-    </div>`;
-  }).join('');
+  if(rows.length===0){list.innerHTML='<div class="empty">Sem viagens ainda.</div>';return;}
+  list.innerHTML=rows.map(t=>tripRow(t)).join('');
 }
 
 // ═════════════ MODO OFFLINE ═════════════
@@ -2062,7 +1913,7 @@ openDB().then(()=>{
 <!-- INFORMAÇÃO PESSOAL (passageiro) -->
 <div class="prof-panel" id="panel-personal-info">
   <div class="panel-hdr">
-    <div class="panel-back" onclick="closePanel('panel-personal-info')">←</div>
+    <button class="panel-back" onclick="closePanel('panel-personal-info')" aria-label="Voltar">←</button>
     <div class="panel-title">Informação pessoal</div>
   </div>
   <div class="panel-body">
@@ -2080,7 +1931,7 @@ openDB().then(()=>{
         <label class="f-lbl">Nome completo</label>
         <input class="f-inp" type="text" id="new-name" placeholder="Nome completo">
       </div>
-      <button class="btn-full" style="background:linear-gradient(135deg,var(--gold),#E8A020);" onclick="updateName()">Guardar nome</button>
+      <button class="btn-full" onclick="updateName()">Guardar nome</button>
       <div class="success-msg" id="phone-success">✓ Nome actualizado!</div>
       <p class="f-hint" style="margin-top:10px;">O número de telefone identifica a tua conta. Para o mudar, contacta o suporte YelaPay+.</p>
     </div>
@@ -2091,7 +1942,7 @@ openDB().then(()=>{
 <!-- CONTA BANCÁRIA (motorista) -->
 <div class="prof-panel" id="panel-bank">
   <div class="panel-hdr">
-    <div class="panel-back" onclick="closePanel('panel-bank')">←</div>
+    <button class="panel-back" onclick="closePanel('panel-bank')" aria-label="Voltar">←</button>
     <div class="panel-title">Conta bancária</div>
   </div>
   <div class="panel-body">
@@ -2133,7 +1984,7 @@ openDB().then(()=>{
 <!-- VEÍCULO (motorista) -->
 <div class="prof-panel" id="panel-vehicle">
   <div class="panel-hdr">
-    <div class="panel-back" onclick="closePanel('panel-vehicle')">←</div>
+    <button class="panel-back" onclick="closePanel('panel-vehicle')" aria-label="Voltar">←</button>
     <div class="panel-title">Informação do veículo</div>
   </div>
   <div class="panel-body">
@@ -2142,9 +1993,8 @@ openDB().then(()=>{
       <div class="f-group">
         <label class="f-lbl">Tipo de veículo</label>
         <div class="type-row">
-          <button class="type-btn" id="veh-type-candongueiro" onclick="setVehType('candongueiro')"><span>🚐</span>Candongueiro</button>
-          <button class="type-btn" id="veh-type-taxi" onclick="setVehType('taxi')"><span>🚗</span>Táxi</button>
-          <button class="type-btn" id="veh-type-kupapata" onclick="setVehType('kupapata')"><span>🏍️</span>Kupapata</button>
+          <button class="type-btn" id="veh-type-taxi" onclick="setVehType('taxi')"><svg><use href="#i-car"/></svg>Táxi</button>
+          <button class="type-btn" id="veh-type-moto" onclick="setVehType('moto')"><svg><use href="#i-moto"/></svg>Moto</button>
         </div>
       </div>
       <div class="f-group">
@@ -2170,7 +2020,7 @@ openDB().then(()=>{
 <!-- ALTERAR PIN (motorista) -->
 <div class="prof-panel" id="panel-pin-driver">
   <div class="panel-hdr">
-    <div class="panel-back" onclick="closePanel('panel-pin-driver')">←</div>
+    <button class="panel-back" onclick="closePanel('panel-pin-driver')" aria-label="Voltar">←</button>
     <div class="panel-title">Alterar PIN</div>
   </div>
   <div class="panel-body">
@@ -2188,7 +2038,7 @@ openDB().then(()=>{
         </div>
       </div>
       <div class="f-group">
-        <label class="f-lbl">Novo PIN (4 a 6 dígitos)</label>
+        <label class="f-lbl">Novo PIN (6 dígitos)</label>
         <div class="pin-row">
           <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="new-pin-1">
           <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="new-pin-2">
@@ -2219,7 +2069,7 @@ openDB().then(()=>{
 <!-- NOTIFICAÇÕES (motorista) -->
 <div class="prof-panel" id="panel-notif-driver">
   <div class="panel-hdr">
-    <div class="panel-back" onclick="closePanel('panel-notif-driver')">←</div>
+    <button class="panel-back" onclick="closePanel('panel-notif-driver')" aria-label="Voltar">←</button>
     <div class="panel-title">Notificações</div>
   </div>
   <div class="panel-body">
@@ -2255,23 +2105,23 @@ openDB().then(()=>{
 <!-- RELATÓRIOS (motorista) -->
 <div class="prof-panel" id="panel-reports">
   <div class="panel-hdr">
-    <div class="panel-back" onclick="closePanel('panel-reports')">←</div>
+    <button class="panel-back" onclick="closePanel('panel-reports')" aria-label="Voltar">←</button>
     <div class="panel-title">Relatórios</div>
   </div>
   <div class="panel-body">
     <div class="panel-section">
       <div class="panel-section-title">Resumo financeiro</div>
       <div class="info-card">
-        <div class="info-row"><span>Total recebido (hoje)</span><span id="rep-today">0 AKZ</span></div>
+        <div class="info-row"><span>Total recebido (hoje)</span><span id="rep-today">0 Kz</span></div>
         <div class="info-row"><span>Total passageiros (hoje)</span><span id="rep-pax">0</span></div>
-        <div class="info-row"><span>Média por viagem</span><span id="rep-avg">0 AKZ</span></div>
+        <div class="info-row"><span>Média por viagem</span><span id="rep-avg">0 Kz</span></div>
         <div class="info-row"><span>Total transacções</span><span id="rep-txns">0</span></div>
       </div>
     </div>
     <div class="panel-section">
       <div class="panel-section-title">Histórico de transacções</div>
       <div id="rep-list">
-        <div class="empty" style="color:var(--text2);font-size:13px;text-align:center;padding:20px;">Sem transacções ainda.</div>
+        <div class="empty">Sem pagamentos ainda.</div>
       </div>
     </div>
   </div>
@@ -2280,7 +2130,7 @@ openDB().then(()=>{
 <!-- MÉTODO DE PAGAMENTO (passageiro) -->
 <div class="prof-panel" id="panel-payment-method">
   <div class="panel-hdr">
-    <div class="panel-back" onclick="closePanel('panel-payment-method')">←</div>
+    <button class="panel-back" onclick="closePanel('panel-payment-method')" aria-label="Voltar">←</button>
     <div class="panel-title">Método de pagamento</div>
   </div>
   <div class="panel-body">
@@ -2304,14 +2154,14 @@ openDB().then(()=>{
         <label class="f-lbl">IBAN</label>
         <input class="f-inp upper" type="text" id="pay-iban" placeholder="AO06 0000 0000 0000 0000 0000 0">
       </div>
-      <button class="btn-full" style="background:linear-gradient(135deg,var(--gold),#E8A020);" onclick="savePaymentMethod()">Guardar método de pagamento</button>
+      <button class="btn-full" onclick="savePaymentMethod()">Guardar método de pagamento</button>
       <div class="success-msg" id="payment-method-success">✓ Método de pagamento guardado!</div>
     </div>
     <div class="panel-section">
       <div class="panel-section-title">Saldo YelaPay+</div>
       <div class="info-card">
-        <div class="info-row"><span>Saldo disponível</span><span style="color:var(--green2);font-weight:700;">0 AKZ</span></div>
-        <div class="info-row"><span>Carregar saldo</span><span style="color:var(--gold);">Em breve</span></div>
+        <div class="info-row"><span>Saldo disponível</span><span id="pm-balance" style="color:var(--ok);font-weight:700;">—</span></div>
+        <div class="info-row"><span>Carregar saldo</span><span style="color:var(--warn);">Em breve</span></div>
       </div>
     </div>
   </div>
@@ -2320,7 +2170,7 @@ openDB().then(()=>{
 <!-- ALTERAR PIN (passageiro) -->
 <div class="prof-panel" id="panel-pin-passenger">
   <div class="panel-hdr">
-    <div class="panel-back" onclick="closePanel('panel-pin-passenger')">←</div>
+    <button class="panel-back" onclick="closePanel('panel-pin-passenger')" aria-label="Voltar">←</button>
     <div class="panel-title">Alterar PIN</div>
   </div>
   <div class="panel-body">
@@ -2338,7 +2188,7 @@ openDB().then(()=>{
         </div>
       </div>
       <div class="f-group">
-        <label class="f-lbl">Novo PIN (4 a 6 dígitos)</label>
+        <label class="f-lbl">Novo PIN (6 dígitos)</label>
         <div class="pin-row">
           <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="p-new-pin-1">
           <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="p-new-pin-2">
@@ -2359,7 +2209,7 @@ openDB().then(()=>{
           <input class="pin-inp" type="password" maxlength="1" inputmode="numeric" id="p-conf-pin-6">
         </div>
       </div>
-      <button class="btn-full" style="background:linear-gradient(135deg,var(--gold),#E8A020);" onclick="changePin('passenger')">Alterar PIN</button>
+      <button class="btn-full" onclick="changePin('passenger')">Alterar PIN</button>
       <div class="success-msg" id="pin-passenger-success">✓ PIN alterado com sucesso!</div>
       <div class="error-msg" id="pin-passenger-error">❌ PIN actual incorrecto ou PINs não coincidem.</div>
     </div>
@@ -2369,7 +2219,7 @@ openDB().then(()=>{
 <!-- NOTIFICAÇÕES (passageiro) -->
 <div class="prof-panel" id="panel-notif-passenger">
   <div class="panel-hdr">
-    <div class="panel-back" onclick="closePanel('panel-notif-passenger')">←</div>
+    <button class="panel-back" onclick="closePanel('panel-notif-passenger')" aria-label="Voltar">←</button>
     <div class="panel-title">Notificações</div>
   </div>
   <div class="panel-body">
@@ -2401,31 +2251,6 @@ openDB().then(()=>{
     </div>
   </div>
 </div>
-
-<!-- HISTÓRICO COMPLETO (passageiro) -->
-<div class="prof-panel" id="panel-history">
-  <div class="panel-hdr">
-    <div class="panel-back" onclick="closePanel('panel-history')">←</div>
-    <div class="panel-title">Histórico de viagens</div>
-  </div>
-  <div class="panel-body">
-    <div class="panel-section">
-      <div class="panel-section-title">Resumo</div>
-      <div class="info-card">
-        <div class="info-row"><span>Total gasto</span><span id="hist-total" style="color:var(--red);font-weight:700;">0 AKZ</span></div>
-        <div class="info-row"><span>Total de viagens</span><span id="hist-count">0</span></div>
-        <div class="info-row"><span>Média por viagem</span><span id="hist-avg">0 AKZ</span></div>
-      </div>
-    </div>
-    <div class="panel-section">
-      <div class="panel-section-title">Todas as viagens</div>
-      <div id="hist-list">
-        <div class="empty" style="color:var(--text2);font-size:13px;text-align:center;padding:20px;">Sem viagens ainda.</div>
-      </div>
-    </div>
-  </div>
-</div>
-
 
 <script>
 // Registar Service Worker — apenas no GitHub Pages ou servidor real

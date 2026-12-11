@@ -4,8 +4,8 @@
   "description": "Pagamento digital para transporte informal em Angola",
   "start_url": "/yelapay-platform/",
   "display": "standalone",
-  "background_color": "#0B1F3A",
-  "theme_color": "#0B1F3A",
+  "background_color": "#1446C9",
+  "theme_color": "#1446C9",
   "orientation": "portrait",
   "icons": [
     {

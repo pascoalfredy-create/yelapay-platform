@@ -3,7 +3,7 @@
 // Guarda todos os recursos da app no telemóvel
 // ─────────────────────────────────────────────────────────────
 
-const CACHE_NAME = 'yelapay-v7';
+const CACHE_NAME = 'yelapay-v8';
 const OFFLINE_URL = '/yelapay-platform/';
 
 // Recursos a guardar em cache (app shell)
@@ -11,7 +11,7 @@ const CACHE_URLS = [
   '/yelapay-platform/',
   '/yelapay-platform/index.html',
   '/yelapay-platform/demo-api.js',
-  'https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap',
+  '/yelapay-platform/fonts/inter-var-latin.woff2',
 ];
 
 // Instalar — guardar recursos em cache

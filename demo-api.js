@@ -12,7 +12,7 @@
 (function () {
   'use strict';
 
-  var KEY = 'yp_demo_db_v1';
+  var KEY = 'yp_demo_db_v2'; // v2: PINs de 6 dígitos, tipos taxi/moto
   var COMMISSION_RATE = 0.015;
   var DEMO_START_BALANCE = 5000; // saldo de demonstração para novos passageiros
   var MAX_AMOUNT = 10000000;
@@ -31,12 +31,12 @@
         createdAt: u.createdAt, updatedAt: u.createdAt });
       return u;
     }
-    var d1 = addUser('+244923000001', 'Manuel João', 'driver', '1234', 0);
-    var d2 = addUser('+244923000002', 'Carlos Silva', 'driver', '1234', 0);
-    var d3 = addUser('+244923000003', 'Pedro Neto', 'driver', '1234', 0);
-    addUser('+244900000000', 'Administrador Demo', 'admin', '0000', 0);
-    addUser('+244911111111', 'Passageiro Demo', 'passenger', '1234', 100000);
-    [[d1, 'LDA-23-45-HA', 'candongueiro', 15], [d2, 'LD-88-12-BA', 'taxi', 4], [d3, 'GPL-001-031', 'kupapata', 1]]
+    var d1 = addUser('+244923000001', 'Manuel João', 'driver', '123456', 0);
+    var d2 = addUser('+244923000002', 'Carlos Silva', 'driver', '123456', 0);
+    var d3 = addUser('+244923000003', 'Pedro Neto', 'driver', '123456', 0);
+    addUser('+244900000000', 'Administrador Demo', 'admin', '000000', 0);
+    addUser('+244911111111', 'Passageiro Demo', 'passenger', '123456', 100000);
+    [[d1, 'LDA-23-45-HA', 'taxi', 15], [d2, 'LD-88-12-BA', 'taxi', 4], [d3, 'MT-04-73-LD', 'moto', 1]]
       .forEach(function (v) {
         db.vehicles.push({ id: db.seq.vehicle++, driverId: v[0].id, plate: v[1], type: v[2], capacity: v[3],
           status: 'active', routeId: null, createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString() });
@@ -48,6 +48,7 @@
   var memory = null;
   function load() {
     var db = null;
+    try { localStorage.removeItem('yp_demo_db_v1'); } catch (e) {} // dados antigos (PIN de 4 dígitos)
     try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
     if (!db && memory) db = memory;
     if (!db || !db.seq) { db = seed(); save(db); }
@@ -85,7 +86,7 @@
     return Math.abs(c - amount * 100) > 1e-6 ? null : c;
   }
   var normPlate = function (p) { return String(p || '').toUpperCase().replace(/[\s-]/g, ''); };
-  var PIN_RE = /^[0-9]{4,6}$/;
+  var PIN_RE = /^[0-9]{6}$/;
 
   function userFromToken(db, headers) {
     var h = headers && (headers.Authorization || headers.authorization);
@@ -177,6 +178,7 @@
     }
 
     if (p === '/auth/login' && method === 'POST') {
+      if (!body || !PIN_RE.test(body.pin || '')) return err(400, 'Invalid request');
       var lu = body && db.users.find(function (u) { return u.phone === body.phone; });
       if (!lu || lu.pin !== (body && body.pin)) return err(401, 'Invalid phone or PIN');
       if (lu.status !== 'active') return err(401, 'Account is suspended');
@@ -226,7 +228,7 @@
 
     if (p === '/vehicles' && method === 'POST') {
       if (me.role !== 'driver') return err(403, 'Only drivers can register vehicles');
-      if (!body || !body.plate || ['candongueiro', 'kupapata', 'taxi'].indexOf(body.type) < 0 || !(body.capacity >= 1)) {
+      if (!body || !body.plate || ['taxi', 'moto'].indexOf(body.type) < 0 || !(body.capacity >= 1)) {
         return err(400, 'Dados do veículo inválidos');
       }
       var plate = String(body.plate).trim().toUpperCase();
@@ -288,7 +290,7 @@
     await delay(3500);
     var db = load();
     var payer = db.users.find(function (u) { return u.phone === '+244911111111'; });
-    if (!payer) payer = createUser(db, '+244911111111', 'Passageiro Demo', 'passenger', '1234', 100000);
+    if (!payer) payer = createUser(db, '+244911111111', 'Passageiro Demo', 'passenger', '123456', 100000);
     var w = walletOf(db, payer.id);
     if (w.balance < charge.amount * 100) w.balance += 100000 * 100; // nunca deixar o simulador sem saldo
     var r = pay(db, payer, {
@@ -302,13 +304,13 @@
   // O que a câmara "leria" num QR de um motorista demo com cobrança activa.
   function demoCharge() {
     var db = load();
-    var demoPlates = ['LDA-23-45-HA', 'LD-88-12-BA', 'GPL-001-031'];
+    var demoPlates = ['LDA-23-45-HA', 'LD-88-12-BA', 'MT-04-73-LD'];
     var plate = demoPlates[Math.floor(Math.random() * demoPlates.length)];
     var v = db.vehicles.find(function (x) { return x.plate === plate; });
     var d = v && db.users.find(function (u) { return u.id === v.driverId; });
-    var pax = v && v.type === 'kupapata' ? 1 : 1 + Math.floor(Math.random() * 3);
+    var pax = v && v.type === 'moto' ? 1 : 1 + Math.floor(Math.random() * 3);
     var vpp = [200, 250, 300, 350][Math.floor(Math.random() * 4)];
-    return { plate: plate, name: d ? d.name : 'Motorista', vehicleType: v ? v.type : 'candongueiro',
+    return { plate: plate, name: d ? d.name : 'Motorista', vehicleType: v ? v.type : 'taxi',
       pax: pax, valPerPax: vpp, total: pax * vpp };
   }
 
@@ -320,9 +322,9 @@
     demoCharge: demoCharge,
     reset: reset,
     accounts: [
-      'Motorista: +244 923 000 001 · PIN 1234 (LDA-23-45-HA)',
-      'Passageiro: +244 911 111 111 · PIN 1234',
-      'Admin (dashboard): +244 900 000 000 · PIN 0000',
+      'Motorista: +244 923 000 001 · PIN 123456 (LDA-23-45-HA)',
+      'Passageiro: +244 911 111 111 · PIN 123456',
+      'Admin (dashboard): +244 900 000 000 · PIN 000000',
     ],
   };
 })();

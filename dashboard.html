@@ -240,7 +240,7 @@ tr:hover td{background:rgba(255,255,255,0.02);}
     <div class="login-title">Yela<span>Pay+</span></div>
     <div class="login-sub">Dashboard do Proprietário · Acesso restrito a administradores</div>
     <input class="login-input" type="tel" id="login-user" placeholder="Telefone (+244 9XX XXX XXX)" inputmode="tel" autocomplete="username">
-    <input class="login-input" type="password" id="login-pass" placeholder="PIN" inputmode="numeric" maxlength="6" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <input class="login-input" type="password" id="login-pass" placeholder="PIN (6 dígitos)" minlength="6" inputmode="numeric" maxlength="6" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
     <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar no Dashboard</button>
     <p class="login-hint" id="login-hint">Entra com a tua conta de administrador YelaPay+</p>
   </div>
@@ -491,7 +491,7 @@ tr:hover td{background:rgba(255,255,255,0.02);}
       <div class="page" id="page-vehicles">
         <div class="cards-grid" style="grid-template-columns:repeat(3,1fr);">
           <div class="card">
-            <div class="card-label"><div class="card-icon" style="background:var(--green-bg)">🚗</div>Carros</div>
+            <div class="card-label"><div class="card-icon" style="background:var(--green-bg)">🚗</div>Táxis</div>
             <div class="card-value" id="veh-cars" style="color:var(--green2)">0</div>
           </div>
           <div class="card">
@@ -745,7 +745,7 @@ async function loadAPIData() {
         id: u.id,
         name: u.name || 'Motorista',
         plate: v?.plate || '—',
-        type: v?.type==='kupapata' ? 'moto' : 'car',
+        type: (v?.type==='moto'||v?.type==='kupapata') ? 'moto' : 'car', // 'car' = táxi
         vehicleType: v?.type || null,
         status: u.status==='active' ? 'active' : 'inactive',
         phone: u.phone || '—',
@@ -865,7 +865,7 @@ async function doLogin(){
   const phone = normPhone(document.getElementById('login-user').value);
   const pin = document.getElementById('login-pass').value.trim();
   if(!/^\+\d{11,15}$/.test(phone)){ alert('Introduz o teu número de telefone'); return; }
-  if(!/^\d{4,6}$/.test(pin)){ alert('O PIN tem 4 a 6 dígitos'); return; }
+  if(!/^\d{6}$/.test(pin)){ alert('O PIN tem de ter 6 dígitos'); return; }
   const btn = document.getElementById('login-btn'); btn.disabled = true;
   try{
     let r;
@@ -900,7 +900,7 @@ function doLogout(){ forceLogout(); }
 window.addEventListener('DOMContentLoaded', ()=>{
   if(DEMO){
     const hint=document.getElementById('login-hint');
-    if(hint) hint.innerHTML='<strong>MODO DEMO</strong> · admin: +244 900 000 000 · PIN 0000';
+    if(hint) hint.innerHTML='<strong>MODO DEMO</strong> · admin: +244 900 000 000 · PIN 000000';
     document.getElementById('login-user').value='+244 900 000 000';
   }
   if(adminToken){
@@ -1111,7 +1111,7 @@ function renderDrivers(txns){
     return`<tr>
       <td class="td-main">${esc(d.name)}</td>
       <td class="td-mono">${esc(d.plate)}</td>
-      <td>${d.type==='car'?'🚗 Carro':'🏍️ Moto'}</td>
+      <td>${d.type==='car'?'🚗 Táxi':'🏍️ Moto'}</td>
       <td>${stats.pax}</td>
       <td class="td-green">${stats.amount.toLocaleString('pt-PT')} AKZ</td>
       <td style="font-size:11px;color:var(--text3);">${lastDate}</td>
@@ -1138,7 +1138,7 @@ function renderVehicles(txns){
     const stats=byPlate[d.plate]||{amount:0,txns:0};
     return`<tr>
       <td class="td-mono td-main">${esc(d.plate)}</td>
-      <td>${d.type==='car'?'🚗 Carro':'🏍️ Moto'}</td>
+      <td>${d.type==='car'?'🚗 Táxi':'🏍️ Moto'}</td>
       <td>${esc(d.name)}</td>
       <td style="color:var(--text3);">—</td>
       <td>${stats.txns}</td>
@@ -1364,7 +1364,7 @@ function openDriverModal(id){
   setText('dm-title',driver.name);
   setText('dm-name',driver.name);
   setText('dm-plate',driver.plate);
-  setText('dm-type',driver.type==='car'?'🚗 Carro':'🏍️ Moto');
+  setText('dm-type',driver.type==='car'?'🚗 Táxi':'🏍️ Moto');
   setText('dm-phone',driver.phone||'—');
   setText('dm-txns',txns.length+' transacções');
   setText('dm-revenue',revenue.toLocaleString('pt-PT')+' AKZ');
