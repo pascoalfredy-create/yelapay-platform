@@ -1,17 +1,21 @@
 // ─────────────────────────────────────────────────────────────
 // YelaPay+ Service Worker — Cache offline completo
-// Guarda todos os recursos da app no telemóvel
+// Guarda os recursos da app no telemóvel. Os caminhos são relativos ao
+// sítio onde a app está (Cloudflare na raiz, GitHub Pages em /yelapay-platform/).
 // ─────────────────────────────────────────────────────────────
 
-const CACHE_NAME = 'yelapay-v8';
-const OFFLINE_URL = '/yelapay-platform/';
+const CACHE_NAME = 'yelapay-v9';
+const SCOPE = self.registration ? self.registration.scope : self.location.href.replace(/sw\.js$/, '');
+const at = p => new URL(p, SCOPE).href;
+const OFFLINE_URL = at('./');
 
 // Recursos a guardar em cache (app shell)
 const CACHE_URLS = [
-  '/yelapay-platform/',
-  '/yelapay-platform/index.html',
-  '/yelapay-platform/demo-api.js',
-  '/yelapay-platform/fonts/inter-var-latin.woff2',
+  at('./'),
+  at('index.html'),
+  at('demo-api.js'),
+  at('manifest.json'),
+  at('fonts/inter-var-latin.woff2'),
 ];
 
 // Instalar — guardar recursos em cache
@@ -42,7 +46,7 @@ self.addEventListener('fetch', event => {
   // Sem rede devolve 503 explícito: a app trata isso como "offline" e põe o
   // pagamento na fila. (Antes devolvia 200 com [], o que fazia um pagamento
   // falhado parecer aceite.)
-  if(url.pathname.includes('/api/') && url.origin !== self.location.origin || url.hostname.includes('onrender.com')){
+  if(url.pathname.includes('/api/')){
     event.respondWith(
       fetch(event.request).catch(() =>
         new Response(JSON.stringify({ error: 'offline', offline: true }), {
@@ -72,20 +76,30 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // App shell — cache first, fallback para rede
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      if(cached) return cached;
-      return fetch(event.request).then(response => {
-        // Guardar em cache se for recurso da app
-        if(response.ok && event.request.method === 'GET'){
+  // Páginas (HTML) — rede primeiro, para receber versões novas; sem rede, a cópia guardada.
+  if(event.request.mode === 'navigate'){
+    event.respondWith(
+      fetch(event.request).then(response => {
+        if(response.ok){
           const clone = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
         }
         return response;
-      }).catch(() => {
-        // Sem rede e sem cache — mostrar app offline
-        return caches.match(OFFLINE_URL);
+      }).catch(() => caches.match(event.request).then(c => c || caches.match(OFFLINE_URL)))
+    );
+    return;
+  }
+
+  // Restantes recursos da app — cache primeiro, rede como alternativa
+  event.respondWith(
+    caches.match(event.request).then(cached => {
+      if(cached) return cached;
+      return fetch(event.request).then(response => {
+        if(response.ok && url.origin === self.location.origin){
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+        }
+        return response;
       });
     })
   );

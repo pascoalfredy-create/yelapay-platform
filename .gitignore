@@ -47,3 +47,9 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Cloudflare Workers
+artifacts/api-server/public
+artifacts/api-server/wrangler.deploy.json
+.wrangler
+.dev.vars

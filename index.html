@@ -849,13 +849,18 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
 // ?demo=1  → API simulada no próprio telemóvel (demo-api.js)
 // ?demo=0  → volta à API real
 // ?api=URL → usar outro servidor (ex.: deploy de teste)
-const DEFAULT_API='https://yelapay-platform.onrender.com';
+// Servidor: o próprio endereço da app (Cloudflare serve a app e a API juntas).
+// Aberta a partir do GitHub Pages ou de um ficheiro local, usa o servidor publicado.
+const HOSTED_API='https://yelapay.yelaperformance.com';
+const DEFAULT_API=(location.protocol==='https:'||location.protocol==='http:')&&!location.hostname.endsWith('github.io')?location.origin:HOSTED_API;
 (function(){
   const q=new URLSearchParams(location.search);
   try{
     if(q.get('demo')==='1')localStorage.setItem('yp_api','demo');
     else if(q.get('demo')==='0')localStorage.removeItem('yp_api');
     if(q.get('api'))localStorage.setItem('yp_api',q.get('api'));
+    const saved=localStorage.getItem('yp_api')||'';
+    if(/onrender\.com|replit\.(app|dev)/.test(saved))localStorage.removeItem('yp_api');
   }catch(e){}
 })();
 const API=(function(){try{return localStorage.getItem('yp_api');}catch(e){return null;}})()||window.YP_API_DEFAULT||DEFAULT_API;
@@ -2253,37 +2258,22 @@ openDB().then(()=>{
 </div>
 
 <script>
-// Registar Service Worker — apenas no GitHub Pages ou servidor real
-if('serviceWorker' in navigator){
-  const isGitHubPages = location.hostname.includes('github.io');
-  const isLocalhost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-  const isNetlify = location.hostname.includes('netlify.app');
-
-  if(isGitHubPages || isLocalhost || isNetlify){
-    const swPath = isGitHubPages
-      ? '/yelapay-platform/sw.js'
-      : '/sw.js';
-
-    window.addEventListener('load', ()=>{
-      navigator.serviceWorker.register(swPath)
-        .then(reg => {
-          console.log('✅ YelaPay+ modo offline activo');
-          navigator.serviceWorker.addEventListener('message', e=>{
-            if(e.data?.type==='SYNC_NOW') syncNow();
-          });
-          if('sync' in reg){
-            reg.sync.register('sync-transactions').catch(()=>{});
-          }
-        })
-        .catch(err => {
-          // Ignorar silenciosamente — o modo offline via IndexedDB funciona mesmo sem SW
-          console.log('SW não disponível — modo offline básico activo');
+// Registar Service Worker (offline) em https e em localhost; caminho relativo à app.
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => {
+        navigator.serviceWorker.addEventListener('message', e=>{
+          if(e.data?.type==='SYNC_NOW') syncNow();
         });
-    });
-  } else {
-    // Fora do GitHub Pages — modo offline básico via IndexedDB funciona na mesma
-    console.log('YelaPay+ — modo offline básico activo (sem SW)');
-  }
+        if('sync' in reg){
+          reg.sync.register('sync-transactions').catch(()=>{});
+        }
+      })
+      .catch(()=>{
+        // O modo offline via IndexedDB funciona mesmo sem SW
+      });
+  });
 }
 </script>
 
