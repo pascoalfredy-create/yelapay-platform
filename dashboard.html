@@ -643,13 +643,18 @@ tr:hover td{background:rgba(255,255,255,0.02);}
 <script>
 // ── CONFIGURAÇÃO ─────────────────────────────────────────────
 // Mesmo modo que a app: ?demo=1 usa a API simulada, ?api=URL outro servidor.
-const DEFAULT_API = 'https://yelapay-platform.onrender.com';
+// Servidor: o próprio endereço da app (Cloudflare serve a app e a API juntas).
+// Aberta a partir do GitHub Pages ou de um ficheiro local, usa o servidor publicado.
+const HOSTED_API='https://yelapay.yelaperformance.com';
+const DEFAULT_API=(location.protocol==='https:'||location.protocol==='http:')&&!location.hostname.endsWith('github.io')?location.origin:HOSTED_API;
 (function(){
   const q=new URLSearchParams(location.search);
   try{
     if(q.get('demo')==='1')localStorage.setItem('yp_api','demo');
     else if(q.get('demo')==='0')localStorage.removeItem('yp_api');
     if(q.get('api'))localStorage.setItem('yp_api',q.get('api'));
+    const saved=localStorage.getItem('yp_api')||'';
+    if(/onrender\.com|replit\.(app|dev)/.test(saved))localStorage.removeItem('yp_api');
   }catch(e){}
 })();
 const API = (function(){try{return localStorage.getItem('yp_api');}catch(e){return null;}})() || window.YP_API_DEFAULT || DEFAULT_API;

@@ -1,4 +1,4 @@
--- Vehicle types are now only 'taxi' and 'moto' (candongueiro = taxi, kupapata = moto).
+-- Vehicle types are now only 'taxi' and 'moto' (candongueiro/candongue = taxi, kupapata/mototaxi = moto).
 -- Run against PRODUCTION before `pnpm --filter @workspace/db run push`, which adds the
 -- vehicles_type_valid CHECK constraint and would fail on the old values.
 --
@@ -7,8 +7,8 @@
 -- Safe to run more than once.
 
 BEGIN;
-UPDATE vehicles SET type = 'taxi' WHERE type = 'candongueiro';
-UPDATE vehicles SET type = 'moto' WHERE type = 'kupapata';
+UPDATE vehicles SET type = 'taxi' WHERE type IN ('candongueiro', 'candongue');
+UPDATE vehicles SET type = 'moto' WHERE type IN ('kupapata', 'mototaxi');
 COMMIT;
 
 -- Must return 0 rows before the push.

@@ -1,0 +1,32 @@
+{
+  // YelaPay+ na Cloudflare: um só Worker serve a aplicação (ficheiros estáticos em ./public)
+  // e a API em /api/*. Base de dados: Neon, através do Hyperdrive. Ver docs/DEPLOY.md.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "yelapay",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "enable_nodejs_http_server_modules"],
+  "observability": { "enabled": true },
+  // O id real é escrito pela publicação (scripts/cloudflare/prepare.mjs).
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "YELAPAY_HYPERDRIVE_ID",
+      "localConnectionString": "postgres://postgres:postgres@localhost:5432/yelapay",
+    },
+  ],
+  // Aplicação, painel, service worker e letras; só /api/* passa pelo código do Worker.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/api"],
+    "not_found_handling": "none",
+  },
+  // pino e pino-http leem ficheiros e threads ao carregar; no Worker os registos vão para o console.
+  "alias": {
+    "pino": "./src/runtime/pino-shim.cjs",
+    "pino-http": "./src/runtime/pino-http-shim.cjs",
+  },
+  // SESSION_SECRET é um segredo (wrangler secret put), nunca uma variável.
+  "vars": { "NODE_ENV": "production" },
+}

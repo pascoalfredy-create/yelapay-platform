@@ -109,10 +109,13 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
 
-## Deploy (Render)
+## Deploy (Cloudflare Workers + Neon)
 
-- Build command: `pnpm install --frozen-lockfile && pnpm run build && pnpm run db:migrate:deploy`
-- Start command: `pnpm start`
-- Environment: `DATABASE_URL`, `SESSION_SECRET` (long random string), `NODE_ENV=production`; optional `COMMISSION_RATE` (default 0.015)
-- `db:migrate:deploy` (`lib/db/scripts/migrate-deploy.mjs`) runs in one transaction and is safe on every deploy: it converts old vehicle types, adds missing constraints, and stops without changing anything if existing rows would break them (the build then fails and the previous version keeps running)
-- First admin: set `ADMIN_PHONE` (+244…) and `ADMIN_PIN` (6 digits, not trivial) for one deploy, then remove both
+Full guide in Portuguese: `docs/DEPLOY.md`. Replit and Render are no longer used.
+
+- One Worker (`yelapay`, `artifacts/api-server/wrangler.jsonc`) serves the web app (`index.html`, `dashboard.html`, `sw.js`, fonts — copied to `artifacts/api-server/public` by `build:public`) and the Express API on `/api/*` via `handleAsNodeRequest` (`src/worker.ts`). Same origin, so the app calls the API on its own domain.
+- Database: Neon through Hyperdrive (caching disabled). Each request gets its own pg pool; `@workspace/db` exposes `db` scoped per request with `withDatabase` (falls back to `DATABASE_URL` in Node).
+- pino / pino-http are aliased to console shims in the Worker (`src/runtime/`).
+- `.github/workflows/deploy.yml`: typecheck + tests on every PR; on push to `main` with `YELAPAY_DEPLOY=true`: `db:migrate:deploy` → `drizzle push` → `db:migrate:deploy` (admin) → Hyperdrive `yelapay-db` → `wrangler deploy` → `SESSION_SECRET` → health check.
+- `db:migrate:deploy` (`lib/db/scripts/migrate-deploy.mjs`) runs in one transaction and is safe on every deploy: it does nothing on an empty database, converts old vehicle types, adds missing constraints, and stops without changing anything if existing rows would break them.
+- First admin: `YELAPAY_ADMIN_PHONE` (variable) + `YELAPAY_ADMIN_PIN` (secret, 6 digits, not trivial).

@@ -150,7 +150,7 @@ describe("six-digit PINs and vehicle types", () => {
 
   it("only accepts taxi and moto as vehicle types", async () => {
     const d = await createUser("driver");
-    for (const type of ["candongueiro", "kupapata", "carro"]) {
+    for (const type of ["candongueiro", "candongue", "kupapata", "mototaxi", "carro"]) {
       await api().post("/api/vehicles").set(auth(d)).send({ plate: "LD-01-01-AA", type, capacity: 4 }).expect(400);
     }
     await api().post("/api/vehicles").set(auth(d)).send({ plate: "LD-01-01-AA", type: "taxi", capacity: 4 }).expect(201);

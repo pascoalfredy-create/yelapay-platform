@@ -1,0 +1,132 @@
+# Testes em cada PR; publicação na Cloudflare (Worker «yelapay» + Hyperdrive + Neon) a cada push
+# para main, quando a variável YELAPAY_DEPLOY = true. Configuração inicial: docs/DEPLOY.md.
+name: CI e publicação
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck e testes
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: yelapay_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/yelapay_test
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/yelapay_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - name: Esquema e migração (mesma ordem da publicação)
+        run: |
+          pnpm run db:migrate:deploy
+          timeout 300 pnpm --filter @workspace/db run push
+          pnpm run db:migrate:deploy
+      - run: pnpm --filter @workspace/api-server test
+      - name: Pacote do Worker (sem publicar)
+        working-directory: artifacts/api-server
+        run: |
+          pnpm run build:public
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker"
+
+  deploy:
+    name: Publicar na Cloudflare
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.YELAPAY_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DATABASE_URL: ${{ secrets.YELAPAY_DATABASE_URL }}
+      SESSION_SECRET: ${{ secrets.YELAPAY_SESSION_SECRET }}
+      YELAPAY_HOSTNAME: ${{ vars.YELAPAY_HOSTNAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Validar secrets (uma linha, sem espaços)
+        run: |
+          bad=0
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_URL SESSION_SECRET; do
+            v="${!name}"
+            if [ -z "$v" ]; then echo "::error title=Configuração em falta::$name não está definido (ver docs/DEPLOY.md)"; bad=1;
+            elif printf '%s' "$v" | grep -q '[[:space:]]'; then echo "::error title=Valor inválido::$name tem espaços ou várias linhas — volte a colá-lo só com o valor, numa linha"; bad=1; fi
+          done
+          [ ${#SESSION_SECRET} -ge 32 ] || { echo "::error title=Secret inválido::YELAPAY_SESSION_SECRET precisa de pelo menos 32 caracteres (openssl rand -base64 48)"; bad=1; }
+          exit $bad
+
+      - run: pnpm install --frozen-lockfile
+
+      # Restrições e conversões em dados existentes, esquema (drizzle) e administrador. Idempotente.
+      - name: Base de dados (Neon)
+        run: |
+          scripts/cloudflare/ci-run.sh "Migração (antes)" pnpm run db:migrate:deploy
+          scripts/cloudflare/ci-run.sh "Esquema (drizzle push)" timeout 300 pnpm --filter @workspace/db run push
+          scripts/cloudflare/ci-run.sh "Migração (depois)" pnpm run db:migrate:deploy
+        env:
+          ADMIN_PHONE: ${{ vars.YELAPAY_ADMIN_PHONE }}
+          ADMIN_PIN: ${{ secrets.YELAPAY_ADMIN_PIN }}
+
+      - name: Hyperdrive
+        run: scripts/cloudflare/ci-run.sh "Hyperdrive" node scripts/cloudflare/hyperdrive.mjs
+
+      - name: Preparar configuração de produção
+        run: node scripts/cloudflare/prepare.mjs
+
+      - name: Publicar Worker (aplicação + API)
+        working-directory: artifacts/api-server
+        run: |
+          pnpm run build:public
+          ../../scripts/cloudflare/ci-run.sh "wrangler deploy" npx wrangler deploy --config wrangler.deploy.json
+          umask 077
+          node -e 'require("fs").writeFileSync(process.env.RUNNER_TEMP + "/secrets.json", JSON.stringify({ SESSION_SECRET: process.env.SESSION_SECRET }))'
+          ../../scripts/cloudflare/ci-run.sh "wrangler secret bulk" npx wrangler secret bulk "$RUNNER_TEMP/secrets.json" --config wrangler.deploy.json
+          rm -f "$RUNNER_TEMP/secrets.json"
+
+      - name: Verificar
+        if: env.YELAPAY_HOSTNAME != ''
+        run: |
+          set -euo pipefail
+          base="https://${YELAPAY_HOSTNAME#https://}"
+          # Num domínio novo o certificado pode demorar alguns minutos: cada verificação tenta ~2 min.
+          expect() { # nome, código esperado, url
+            local name=$1 want=$2 got=000
+            for attempt in $(seq 1 8); do
+              got=$(curl -sS -o /dev/null -w '%{http_code}' "$3" 2>/dev/null) || true
+              [ "$got" = "$want" ] && { echo "$name: $got"; return 0; }
+              echo "$name: $got (tentativa $attempt de 8)"; sleep 15
+            done
+            echo "::error title=Verificação::$name devolveu $got (esperado $want)"; return 1
+          }
+          expect "Aplicação" 200 "$base/"
+          expect "API" 200 "$base/api/healthz"
