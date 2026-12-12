@@ -4,7 +4,7 @@
 // sítio onde a app está (Cloudflare na raiz, GitHub Pages em /yelapay-platform/).
 // ─────────────────────────────────────────────────────────────
 
-const CACHE_NAME = 'yelapay-v11';
+const CACHE_NAME = 'yelapay-v12';
 const SCOPE = self.registration ? self.registration.scope : self.location.href.replace(/sw\.js$/, '');
 const at = p => new URL(p, SCOPE).href;
 const OFFLINE_URL = at('./');

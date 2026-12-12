@@ -1,16 +1,24 @@
-import { Router, type IRouter } from "express";
-import { db, transactionsTable } from "@workspace/db";
+import { Router, type IRouter, type Request } from "express";
+import { db, transactionsTable, walletsTable } from "@workspace/db";
 import {
   TopUpWalletBody,
   TopUpWalletParams,
   TransferFundsBody,
 } from "@workspace/api-zod";
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
+import { eq, sql } from "drizzle-orm";
 import { requireRole } from "../middleware/auth";
 import { credit, debit, InsufficientFundsError, lockWallets } from "../lib/ledger";
 import { toMoneyString } from "../lib/money";
 
 const router: IRouter = Router();
+
+function operationReference(req: Request, kind: string): string | null {
+  const key = req.get("Idempotency-Key");
+  if (key === undefined) return randomUUID();
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(key)) return null;
+  return "wallet-" + createHash("sha256").update(JSON.stringify([kind,req.user!.userId,key])).digest("hex").slice(0,48);
+}
 
 /**
  * Admin-only until a real funding source (Multicaixa Express, bank reference,
@@ -36,7 +44,18 @@ router.post("/wallets/:id/topup", requireRole("admin"), async (req, res): Promis
     return;
   }
 
+  const reference = operationReference(req, "topup");
+  if (!reference) { res.status(400).json({error:"Invalid Idempotency-Key"}); return; }
   const updated = await db.transaction(async (tx) => {
+    if (reference.startsWith("wallet-")) {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${reference}, 0))`);
+      const [existing] = await tx.select().from(transactionsTable).where(eq(transactionsTable.reference,reference));
+      if (existing) {
+        if (existing.toWalletId !== params.data.id || existing.amount !== amount) return "conflict" as const;
+        const [wallet] = await tx.select().from(walletsTable).where(eq(walletsTable.id,params.data.id));
+        return wallet ?? null;
+      }
+    }
     const wallets = await lockWallets(tx, [params.data.id]);
     if (!wallets.has(params.data.id)) return null;
 
@@ -46,12 +65,13 @@ router.post("/wallets/:id/topup", requireRole("admin"), async (req, res): Promis
       amount,
       type: "topup",
       status: "completed",
-      reference: randomUUID(),
+      reference,
       description: `Top-up of ${amount} AOA by admin #${req.user!.userId}`,
     });
     return wallet;
   });
 
+  if (updated === "conflict") { res.status(409).json({error:"Operation reference already used"}); return; }
   if (!updated) {
     res.status(404).json({ error: "Wallet not found" });
     return;
@@ -83,11 +103,23 @@ router.post("/wallets/transfer", async (req, res): Promise<void> => {
     return;
   }
 
+  const reference = operationReference(req, "transfer");
+  if (!reference) { res.status(400).json({error:"Invalid Idempotency-Key"}); return; }
+
   type Outcome =
     | { status: 200; body: typeof transactionsTable.$inferSelect }
-    | { status: 400 | 403 | 404; error: string };
+    | { status: 400 | 403 | 404 | 409; error: string };
 
   const outcome: Outcome = await db.transaction(async (tx): Promise<Outcome> => {
+    if (reference.startsWith("wallet-")) {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${reference}, 0))`);
+      const [existing] = await tx.select().from(transactionsTable).where(eq(transactionsTable.reference,reference));
+      if (existing) {
+        if (existing.fromWalletId !== fromWalletId || existing.toWalletId !== toWalletId || existing.amount !== amount)
+          return {status:409,error:"Operation reference already used"};
+        return {status:200,body:existing};
+      }
+    }
     const wallets = await lockWallets(tx, [fromWalletId, toWalletId]);
     const from = wallets.get(fromWalletId);
     const to = wallets.get(toWalletId);
@@ -114,7 +146,7 @@ router.post("/wallets/transfer", async (req, res): Promise<void> => {
         amount,
         type: "transfer",
         status: "completed",
-        reference: randomUUID(),
+        reference,
         description: description ?? `Transfer of ${amount} AOA`,
       })
       .returning();

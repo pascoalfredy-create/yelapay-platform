@@ -35,7 +35,7 @@ function readCommissionRate(): number {
 
 export const COMMISSION_RATE = readCommissionRate();
 
-/** Platform commission on a ride payment, rounded up to the whole kwanza (same rule the app used). */
+/** Platform commission on a ride payment, rounded to the nearest cent. */
 export function commissionCents(amountCents: number, rate = COMMISSION_RATE): number {
-  return Math.ceil((amountCents * rate) / 100) * 100;
+  return Math.round(amountCents * rate);
 }
