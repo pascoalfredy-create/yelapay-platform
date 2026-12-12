@@ -763,7 +763,7 @@ button:focus-visible,a:focus-visible,.prof-item:focus-visible{outline:3px solid 
     </div>
     <div class="prof-scroll">
       <div class="prof-item" onclick="openPanel('panel-personal-info')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--primary-bg);color:var(--primary)"><svg style="width:20px;height:20px"><use href="#i-user"/></svg></div><div class="prof-txt"><strong>Informação pessoal</strong><small>Nome e telefone</small></div></div><span class="chev">›</span></div>
-      <div class="prof-item" onclick="openPanel('panel-payment-method')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--ok-bg)">💳</div><div class="prof-txt"><strong>Método de pagamento</strong><small>Conta bancária para débito</small></div></div><span class="chev">›</span></div>
+      <div class="prof-item" onclick="openPanel('panel-payment-method')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--ok-bg)">💳</div><div class="prof-txt"><strong>Carregar saldo</strong><small>Saldo exclusivo para transporte</small></div></div><span class="chev">›</span></div>
       <div class="prof-item" onclick="openPanel('panel-notif-passenger')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--purple-bg)">🔔</div><div class="prof-txt"><strong>Notificações</strong><small>Recibos automáticos</small></div></div><span class="chev">›</span></div>
       <div class="prof-item" onclick="pGoTab('history')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">📊</div><div class="prof-txt"><strong>Histórico completo</strong><small>Todas as viagens</small></div></div><span class="chev">›</span></div>
       <div class="prof-item" onclick="openPanel('panel-pin-passenger')" role="button" tabindex="0"><div class="prof-l"><div class="prof-ic" style="background:var(--surface2)">🔒</div><div class="prof-txt"><strong>Alterar PIN</strong><small>Segurança</small></div></div><span class="chev">›</span></div>
@@ -1457,9 +1457,8 @@ async function loadPassengerData(){
   if(document.getElementById('ptab-history')?.style.display==='flex')await loadHistoryPanel();
 }
 
-// Carregar saldo pela app ainda não existe (no servidor só o administrador carrega).
 function topUpInfo(){
-  uiAlert('Carregar saldo pela app estará disponível em breve.'+(DEMO?'\n\nNo modo demonstração, novos passageiros já recebem 5 000 Kz.':''));
+  openPanel('panel-payment-method');
 }
 async function refreshPassenger(btn){
   await once(btn,async()=>{await loadPassengerData();showToast('Saldo actualizado',wallet?akz(wallet.balance):'Sem ligação ao servidor');});
@@ -1724,6 +1723,10 @@ function openPanel(id){
   if(id==='panel-bank')loadBankPanel();
   if(id==='panel-vehicle')loadVehiclePanel();
   if(id==='panel-reports')loadReportsPanel();
+  if(id==='panel-payment-method'){
+    setText('pm-balance',wallet?akz(wallet.balance):'—');
+    loadWallet().then(()=>{if(session?.user?.role==='passenger')setText('pm-balance',wallet?akz(wallet.balance):'—');});
+  }
   if(id==='panel-personal-info')loadPersonalInfo();
   if(id==='panel-notif-driver')setText('notif-phone-driver',session?.user?.phone||'—');
   setupPinInputs('old-pin-',6);setupPinInputs('new-pin-',6);setupPinInputs('conf-pin-',6);
@@ -1788,15 +1791,6 @@ function saveBankAccount(){
   document.getElementById('bank-success').classList.add('show');
   loadBankPanel();
   setTimeout(()=>document.getElementById('bank-success').classList.remove('show'),3000);
-}
-function savePaymentMethod(){
-  const bank=document.getElementById('pay-bank-name').value;
-  const iban=document.getElementById('pay-iban').value.trim().toUpperCase();
-  if(!bank){uiAlert('Selecciona o banco');return;}
-  if(!iban||iban.length<10){uiAlert('Introduz um IBAN válido');return;}
-  sv(bankKey('yp_payment_method'),{bank,iban});
-  document.getElementById('payment-method-success').classList.add('show');
-  setTimeout(()=>document.getElementById('payment-method-success').classList.remove('show'),3000);
 }
 
 // ── VEÍCULO ──
@@ -2266,38 +2260,19 @@ openDB().then(()=>{
 <div class="prof-panel" id="panel-payment-method">
   <div class="panel-hdr">
     <button class="panel-back" onclick="closePanel('panel-payment-method')" aria-label="Voltar">←</button>
-    <div class="panel-title">Método de pagamento</div>
+    <div class="panel-title">Carregar saldo</div>
   </div>
   <div class="panel-body">
-    <div class="panel-section">
-      <div class="panel-section-title">Conta bancária para débito</div>
-      <div class="f-group">
-        <label class="f-lbl">Banco</label>
-        <select class="f-inp" id="pay-bank-name" style="appearance:none;">
-          <option value="">Selecciona o banco</option>
-          <option value="BFA">BFA — Banco de Fomento Angola</option>
-          <option value="BAI">BAI — Banco Angolano de Investimentos</option>
-          <option value="BCI">BCI — Banco de Comércio e Indústria</option>
-          <option value="BPC">BPC — Banco de Poupança e Crédito</option>
-          <option value="Millennium">Millennium Atlântico</option>
-          <option value="SOL">Banco SOL</option>
-          <option value="Keve">Banco Keve</option>
-          <option value="Standard">Standard Bank Angola</option>
-        </select>
-      </div>
-      <div class="f-group">
-        <label class="f-lbl">IBAN</label>
-        <input class="f-inp upper" type="text" id="pay-iban" placeholder="AO06 0000 0000 0000 0000 0000 0">
-      </div>
-      <button class="btn-full" onclick="savePaymentMethod()">Guardar método de pagamento</button>
-      <div class="success-msg" id="payment-method-success">✓ Método de pagamento guardado!</div>
+    <div class="info-card">
+      <div class="info-row"><span>Saldo disponível para viagens</span><span id="pm-balance" style="color:var(--ok);font-weight:700;">—</span></div>
     </div>
     <div class="panel-section">
-      <div class="panel-section-title">Saldo YelaPay+</div>
+      <div class="panel-section-title">Formas de carregamento previstas</div>
       <div class="info-card">
-        <div class="info-row"><span>Saldo disponível</span><span id="pm-balance" style="color:var(--ok);font-weight:700;">—</span></div>
-        <div class="info-row"><span>Carregar saldo</span><span style="color:var(--warn);">Em breve</span></div>
+        <div class="info-row"><span>MULTICAIXA Express</span><span>Em preparação</span></div>
+        <div class="info-row"><span>Pagamento por referência</span><span>Em preparação</span></div>
       </div>
+      <p class="f-hint">Os carregamentos serão confirmados pelo parceiro de pagamento antes de aparecerem no saldo.</p>
     </div>
   </div>
 </div>
